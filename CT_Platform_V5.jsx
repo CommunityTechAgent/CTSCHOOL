@@ -1878,7 +1878,7 @@ export default function App(){
   const [cohorts,setCohorts] = useState([]);
   const [attendance,setAttendance] = useState({});
   const [loading,setLoading] = useState(true);
-  const [loadError,setLoadError] = useState(null);
+  const [dbError,setDbError] = useState(null);
   const [tab,setTab] = useState("participants");
   const {log:auditLog,add:addAudit} = useAuditLog();
   const [editTarget,setEditTarget] = useState(null);
@@ -1887,21 +1887,24 @@ export default function App(){
   const [showRoles,setShowRoles] = useState(false);
   const curr = ROLES.find(r=>r.id===role);
 
-  // Load participants and cohorts from Supabase
+  // Load data from Supabase on mount
   useEffect(()=>{
-    setLoading(true);
-    setLoadError(null);
-    Promise.all([fetchParticipants(),fetchCohorts()])
-      .then(([p,c])=>{
-        setParticipants(p??[]);
-        setCohorts(c??[]);
-      })
-      .catch((err)=>{
-        setLoadError(err?.message||"Failed to load data");
+    const load = async ()=>{
+      try {
+        const [parts,cohs] = await Promise.all([fetchParticipants(),fetchCohorts()]);
+        // Fall back to seed data if DB is empty
+        setParticipants(parts.length>0?parts:SEED_PARTICIPANTS);
+        setCohorts(cohs.length>0?cohs:INIT_COHORTS);
+      } catch (err) {
+        console.error("DB load error:",err);
+        setDbError(err?.message||"Failed to load data");
         setParticipants(SEED_PARTICIPANTS);
         setCohorts(INIT_COHORTS);
-      })
-      .finally(()=>setLoading(false));
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
   },[]);
 
   // Load attendance per cohort once cohorts are loaded
@@ -1940,21 +1943,26 @@ export default function App(){
 
   const handleSave = async (updated) => {
     try {
-      const saved = await upsertParticipant(updated);
-      setParticipants((ps)=>ps.map((p)=>p.id===updated.id?(saved??{...updated,balance:updated.tuition-(updated.paid||0)}):p));
+      const saved = await upsertParticipant({
+        ...updated,
+        balance: updated.tuition - (updated.paid || 0),
+      });
+      setParticipants((ps)=>ps.map((p)=>p.id===(saved?.id??updated.id)?(saved??{...updated,balance:updated.tuition-(updated.paid||0)}):p));
     } catch (err) {
-      alert("Failed to save participant: "+(err?.message||err));
+      console.error("Save error:",err);
+      setParticipants((ps)=>ps.map((p)=>p.id===updated.id?{...updated,balance:updated.tuition-(updated.paid||0)}:p));
     }
   };
   const handleAdd = async (p) => {
     try {
-      const inserted = await insertParticipant(p);
-      setParticipants((ps)=>[...ps,inserted??p]);
-      setShowAdd(false);
-      addAudit("ENROLL","participants",p.id,`${p.first} ${p.last} enrolled in ${PROGRAMS.find((x)=>x.id===p.program_id)?.name}`,p.funding);
+      const saved = await insertParticipant(p);
+      setParticipants((ps)=>[...ps,saved??p]);
     } catch (err) {
-      alert("Failed to enroll: "+(err?.message||err));
+      console.error("Insert error:",err);
+      setParticipants((ps)=>[...ps,p]);
     }
+    setShowAdd(false);
+    addAudit("ENROLL","participants",p.id,`${p.first} ${p.last} enrolled in ${PROGRAMS.find((x)=>x.id===p.program_id)?.name}`,p.funding);
   };
   const handleAttUpdate = async (key,pid,data) => {
     const [cohortId,sessionNum] = key.split("_");
@@ -2022,6 +2030,14 @@ export default function App(){
     }
   };
 
+  if(loading)return(
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:T.navy,flexDirection:"column",gap:12}}>
+      <div style={{fontSize:32}}>⚙️</div>
+      <div style={{color:"#fff",fontWeight:700,fontSize:16}}>Loading Community Tech Platform...</div>
+      {dbError&&<div style={{color:T.red,fontSize:12,marginTop:8}}>DB Error: {dbError} — running on local data</div>}
+    </div>
+  );
+
   return (
     <div style={{minHeight:"100vh",background:T.bg,fontFamily:"'DM Sans','Nunito Sans',system-ui,sans-serif",color:T.text}}>
       {/* Top Bar */}
@@ -2077,9 +2093,8 @@ export default function App(){
 
       {/* Content */}
       <div style={{maxWidth:1400,margin:"0 auto",padding:"20px 24px"}}>
-        {loadError&&<div style={{background:T.amberBg,border:`1px solid ${T.amberBd}`,borderRadius:8,padding:"10px 14px",marginBottom:14,fontSize:12,color:T.amber}}>⚠ Using fallback data: {loadError}</div>}
-        {loading&&<div style={{padding:24,textAlign:"center",color:T.textSoft}}>Loading…</div>}
-        {role==="admin"&&!loading&&<>
+        {dbError&&<div style={{background:T.amberBg,border:`1px solid ${T.amberBd}`,borderRadius:8,padding:"10px 14px",marginBottom:14,fontSize:12,color:T.amber}}>⚠ Using fallback data: {dbError}</div>}
+        {role==="admin"&&<>
           {/* KPI Row */}
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:10,marginBottom:20}}>
             <Kpi label="Total Enrolled" val={participants.length} icon="👥" color={T.teal}/>
