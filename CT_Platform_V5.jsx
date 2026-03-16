@@ -181,14 +181,26 @@ const SEED_PARTICIPANTS=[
 ];
 
 const buildAttendance=()=>{
-  const r={};
-  const add=(c,s,d,t,rows)=>{r[`${c}_${s}`]={session:s,date:d,topic:t,rows};};
-  add(2,1,"2026-03-09","Network fundamentals",{"CT-2026-0001":{status:"P",corrected:false,original:null},"CT-2026-0003":{status:"P",corrected:false,original:null}});
-  add(2,2,"2026-03-10","OSI Model",{"CT-2026-0001":{status:"T",corrected:false,original:null},"CT-2026-0003":{status:"A",corrected:true,original:"E",corr_reason:"Data entry error — wrong status",corr_by:"Anthony Pryor",corr_ts:"Mar 15, 2026 09:14 AM"}});
-  add(2,3,"2026-03-11","TCP/IP",{"CT-2026-0001":{status:"P",corrected:false,original:null},"CT-2026-0003":{status:"P",corrected:false,original:null}});
-  add(1,1,"2026-01-13","Intro to Digital Literacy",{"CT-2026-0002":{status:"P",corrected:false,original:null}});
-  add(3,1,"2026-03-23","Part 107 Regs",{"CT-2026-0003":{status:"P",corrected:false,original:null}});
-  return r;
+  const rec={};
+  const c2d=["2026-03-09","2026-03-10","2026-03-11","2026-03-12","2026-03-13","2026-03-16","2026-03-17","2026-03-18"];
+  const c2s={"CT-2026-0001":["P","P","P","P","T","P","P","P"],"CT-2026-0005":["P","A","P","P","A","A","P","P"]};
+  c2d.forEach((date,i)=>{
+    const key=`2_${i+1}`;
+    rec[key]={cohort_id:2,session:i+1,date,topic:`Security+ — Session ${i+1}`,pids:["CT-2026-0001","CT-2026-0005"],rows:{}};
+    ["CT-2026-0001","CT-2026-0005"].forEach(pid=>{
+      rec[key].rows[pid]={status:c2s[pid][i],original:c2s[pid][i],corrected:false,corr_reason:"",corr_by:"",corr_ts:""};
+    });
+  });
+  const c1d=["2026-01-13","2026-01-14","2026-01-15","2026-01-16","2026-01-20","2026-01-21","2026-01-22","2026-01-27"];
+  const c1s={"CT-2026-0003":["P","P","P","P","P","P","P","P"],"CT-2026-0008":["P","P","A","P","P","E","P","A"]};
+  c1d.forEach((date,i)=>{
+    const key=`1_${i+1}`;
+    rec[key]={cohort_id:1,session:i+1,date,topic:`Digital Lit — Session ${i+1}`,pids:["CT-2026-0003","CT-2026-0008"],rows:{}};
+    ["CT-2026-0003","CT-2026-0008"].forEach(pid=>{
+      rec[key].rows[pid]={status:c1s[pid][i],original:c1s[pid][i],corrected:false,corr_reason:"",corr_by:"",corr_ts:""};
+    });
+  });
+  return rec;
 };
 
 // ─────────────────────────────────────────────
@@ -215,7 +227,10 @@ const validateFile=(file)=>{
 // DESIGN PRIMITIVES
 // ─────────────────────────────────────────────
 const Badge=({s,small})=>{const c=enrollBadge(s);return <span style={{background:c.bg,color:c.fg,border:`1px solid ${c.bd}`,borderRadius:4,padding:small?"1px 6px":"2px 8px",fontSize:small?10:11,fontWeight:700,whiteSpace:"nowrap"}}>{s}</span>;};
-const AttCell=({status,corrected,onClick,size=28})=>{const c=statusColor(status);return <div onClick={onClick} style={{width:size,height:size,borderRadius:5,flexShrink:0,background:c.bg,border:`2px solid ${corrected?T.orange:c.bd}`,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,fontSize:size>24?13:11,color:c.fg,cursor:onClick?"pointer":"default",userSelect:"none",position:"relative",boxShadow:corrected?`inset 2px -2px 0 ${T.orange}`:undefined}}>{status}{corrected&&<span style={{position:"absolute",bottom:1,right:1,width:5,height:5,borderRadius:99,background:T.orange}}/>}</div>;};
+const AttCell=({status,corrected,onClick,size=28})=>{
+  const c=statusColor(status);
+  return <div onClick={onClick} style={{width:size,height:size,borderRadius:5,flexShrink:0,background:c.bg,border:`2px solid ${corrected?T.orange:c.bd}`,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,fontSize:size>24?13:11,color:c.fg,cursor:onClick?"pointer":"default",userSelect:"none",position:"relative",boxShadow:corrected?`inset 2px -2px 0 ${T.orange}`:undefined}}>{status}{corrected&&<span style={{position:"absolute",bottom:1,right:1,width:5,height:5,borderRadius:99,background:T.orange}}/>}</div>;
+};
 const Bar=({val,max=100,h=4,noLabel})=>{const pct=Math.min((val/max)*100,100);const c=pct>=80?"#16a34a":pct>=60?"#d97706":"#dc2626";return <div style={{display:"flex",alignItems:"center",gap:5}}><div style={{flex:1,background:"#e2e8f0",borderRadius:99,height:h,overflow:"hidden"}}><div style={{width:`${pct}%`,height:"100%",background:c,borderRadius:99,transition:"width .3s"}}/></div>{!noLabel&&<span style={{fontSize:10,fontWeight:800,color:c,minWidth:28,textAlign:"right",...mono}}>{val}%</span>}</div>;};
 const Kpi=({label,val,sub,color,alert,icon})=><div style={{background:T.panel,borderRadius:10,padding:"12px 16px",border:`1px solid ${alert?T.redBd:T.border}`,borderLeft:`3px solid ${alert?T.red:color||T.blue}`}}><div style={{fontSize:10,fontWeight:700,color:T.textSoft,textTransform:"uppercase",letterSpacing:".06em",marginBottom:3}}>{icon&&<span style={{marginRight:4}}>{icon}</span>}{label}</div><div style={{fontSize:22,fontWeight:900,color:alert?T.red:T.text,lineHeight:1,...mono}}>{val}</div>{sub&&<div style={{fontSize:10,color:alert?T.red:T.textMid,marginTop:2}}>{sub}</div>}</div>;
 const inputBase={width:"100%",padding:"7px 10px",borderRadius:6,fontSize:13,background:"#f8fafc",color:T.text,fontFamily:"inherit",border:`1px solid ${T.borderMid}`,boxSizing:"border-box",outline:"none"};
@@ -748,7 +763,6 @@ const CorrectionModal=({target,participants,onSubmit,onClose})=>{
   const [notes,setNotes]=useState("");
   const [by,setBy]=useState(STAFF[0]);
   const p=participants.find(x=>x.id===target.pid);
-  const c=statusColor(target.currentStatus);
   const submit=()=>{if(!newStatus||!reason)return;onSubmit({newStatus,reason,notes,by});};
   const sapImpact=(["P","T"].includes(target.currentStatus)&&["A","E"].includes(newStatus))||(["A","E"].includes(target.currentStatus)&&["P","T"].includes(newStatus));
   return <Mini title="Correct Attendance Record" onClose={onClose} wide>
@@ -758,11 +772,12 @@ const CorrectionModal=({target,participants,onSubmit,onClose})=>{
       <div style={{display:"flex",gap:8,alignItems:"center",marginTop:8}}>
         <span style={{fontSize:11,fontWeight:700,color:T.textMid}}>Current status:</span>
         <AttCell status={target.currentStatus} size={30}/>
+        <span style={{fontSize:11,color:T.textSoft}}>{ATT_LABEL[target.currentStatus]}</span>
         {target.corrected&&<span style={{fontSize:10,color:T.orange,fontWeight:700,marginLeft:4}}>⚠ Previously corrected (original: {target.original})</span>}
       </div>
     </div>
-    {sapImpact&&newStatus&&<Callout type="danger" style={{marginBottom:12}}><strong>SAP Impact:</strong> This correction changes attendance count. SAP will be recalculated automatically.</Callout>}
-    <Callout type="warn">All corrections are permanently logged with timestamp, correcting staff, and reason.</Callout>
+    {sapImpact&&newStatus&&<Callout type="danger" style={{marginBottom:12}}><strong>SAP Impact:</strong> This correction changes the attendance count, which will affect SAP status for this participant. sp_check_satisfactory_progress will run automatically.</Callout>}
+    <Callout type="warn"><strong>HELC:</strong> All attendance corrections are permanently logged with timestamp, correcting staff, and reason. This record cannot be deleted.</Callout>
     <div style={{marginTop:14,display:"flex",flexDirection:"column",gap:12}}>
       <Field label="New Status" required>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:6}}>
@@ -772,7 +787,7 @@ const CorrectionModal=({target,participants,onSubmit,onClose})=>{
       <Field label="Reason for Correction" required>
         <FSelect value={reason} onChange={e=>setReason(e.target.value)}><option value="">Select reason…</option>{CORRECTION_REASONS.map(r=><option key={r}>{r}</option>)}</FSelect>
       </Field>
-      {reason==="Other — see notes"&&<Field label="Additional Notes" required><FInput value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Describe correction reason…"/></Field>}
+      {reason==="Other — see notes"&&<Field label="Additional Notes" required><FInput value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Describe the correction reason in detail…"/></Field>}
       <Field label="Corrected By" required><FSelect value={by} onChange={e=>setBy(e.target.value)}>{STAFF.map(s=><option key={s}>{s}</option>)}</FSelect></Field>
       <div style={{display:"flex",justifyContent:"flex-end",gap:8,paddingTop:4}}>
         <Btn variant="secondary" sm onClick={onClose}>Cancel</Btn>
@@ -1246,11 +1261,9 @@ const AttendanceTab=({attendance,participants,onUpdate,addAudit,cohorts})=>{
   const [expanded,setExpanded]=useState(null);
   const [corrTarget,setCorrTarget]=useState(null);
   const [dateFilter,setDateFilter]=useState("");
-
   const sessions=useMemo(()=>Object.entries(attendance).filter(([k])=>k.startsWith(`${cohort}_`)).sort(([a],[b])=>+a.split("_")[1]-+b.split("_")[1]),[attendance,cohort]);
   const filteredSessions=dateFilter?sessions.filter(([,s])=>s.date===dateFilter):sessions;
   const cohortParts=participants.filter(p=>p.cohort_id===+cohort);
-
   const attStats=(pid)=>{
     const rows=sessions.map(([,s])=>s.rows[pid]).filter(Boolean);
     const total=rows.length;
@@ -1262,7 +1275,6 @@ const AttendanceTab=({attendance,participants,onUpdate,addAudit,cohorts})=>{
     const rate=total>0?Math.round((present/total)*1000)/10:0;
     return {total,present,absent,excused,tardy,corrections,rate};
   };
-
   const submitCorrection=({newStatus,reason,notes,by})=>{
     const {sessionKey,pid,currentStatus}=corrTarget;
     const session=attendance[sessionKey];
@@ -1271,79 +1283,45 @@ const AttendanceTab=({attendance,participants,onUpdate,addAudit,cohorts})=>{
     addAudit("ATT_CORRECTION","attendance_records",`${sessionKey}/${pid}`,`${pid} Session ${session.session} (${session.date}): ${currentStatus}→${newStatus}. Reason: ${reason}. By: ${by}`,by,false);
     setCorrTarget(null);
   };
-
   return <div>
     <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",marginBottom:14}}>
       <div><label style={{fontSize:10,fontWeight:700,color:T.textSoft,display:"block",marginBottom:3,textTransform:"uppercase",letterSpacing:".05em"}}>Cohort</label>
-        <FSelect value={cohort} onChange={e=>setCohort(e.target.value)} style={{width:230,fontSize:12}}>{cohorts.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</FSelect></div>
+        <FSelect value={cohort} onChange={e=>setCohort(e.target.value)} style={{width:230,fontSize:12}}>{(cohorts||[]).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</FSelect></div>
       <div><label style={{fontSize:10,fontWeight:700,color:T.textSoft,display:"block",marginBottom:3,textTransform:"uppercase",letterSpacing:".05em"}}>Filter Date</label>
         <div style={{display:"flex",gap:4}}><FInput type="date" value={dateFilter} onChange={e=>setDateFilter(e.target.value)} style={{width:155,fontSize:12}}/>{dateFilter&&<Btn sm variant="secondary" onClick={()=>setDateFilter("")}>✕</Btn>}</div></div>
       <div style={{flex:1}}/><div style={{alignSelf:"flex-end"}}><TabBar tabs={[{id:"sessions",label:"Sessions"},{id:"matrix",label:"Matrix"}]} active={viewMode} onChange={setViewMode}/></div>
     </div>
-
+    <div style={{display:"flex",gap:12,marginBottom:12,padding:"7px 12px",background:T.panelAlt,borderRadius:8,border:`1px solid ${T.border}`,flexWrap:"wrap"}}>
+      <span style={{fontSize:10,fontWeight:800,color:T.textSoft,alignSelf:"center"}}>LEGEND</span>
+      {ATT_STATUS.map(s=>{const c=statusColor(s);return <span key={s} style={{display:"flex",alignItems:"center",gap:5,fontSize:11}}><span style={{width:22,height:22,borderRadius:4,background:c.bg,border:`2px solid ${c.bd}`,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,color:c.fg,fontSize:10}}>{s}</span><span style={{color:T.textMid}}>{ATT_LABEL[s]}</span></span>;})}
+      <span style={{display:"flex",alignItems:"center",gap:5,fontSize:11}}><span style={{width:22,height:22,borderRadius:4,background:T.orangeBg,border:`2px solid ${T.orangeBd}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:8,color:T.orange,fontWeight:700}}>●</span><span style={{color:T.textMid}}>Corrected (audit trail)</span></span>
+      <span style={{fontSize:10,color:T.textSoft,alignSelf:"center",marginLeft:"auto"}}>Click any status cell to correct</span>
+    </div>
     {viewMode==="sessions"&&<div style={{display:"flex",flexDirection:"column",gap:8}}>
-      {filteredSessions.map(([key,s])=>(
-        <div key={key} style={{background:T.panel,border:`1px solid ${T.border}`,borderRadius:10,overflow:"hidden"}}>
-          <div onClick={()=>setExpanded(expanded===key?null:key)} style={{padding:"10px 14px",display:"flex",alignItems:"center",gap:12,cursor:"pointer",background:expanded===key?T.navyAlt:T.panelAlt}}>
-            <span style={{...mono,fontSize:11,fontWeight:800,color:expanded===key?"#fff":T.blue}}>Sess {s.session}</span>
-            <span style={{fontSize:12,fontWeight:700,color:expanded===key?"#fff":T.text}}>{s.date}</span>
-            <span style={{fontSize:11,color:expanded===key?"rgba(255,255,255,.7)":T.textSoft,flex:1}}>{s.topic}</span>
-            <span style={{fontSize:10,color:expanded===key?"rgba(255,255,255,.5)":T.textSoft}}>{Object.keys(s.rows).length} participants</span>
-            <span style={{color:expanded===key?"#fff":T.textSoft}}>{expanded===key?"▲":"▼"}</span>
+      {filteredSessions.length===0&&<div style={{padding:40,textAlign:"center",color:T.textSoft,fontSize:13}}>No sessions{dateFilter?` on ${dateFilter}`:""} for this cohort</div>}
+      {filteredSessions.map(([key,session])=>{
+        const isOpen=expanded===key;
+        const pids=session.pids||Object.keys(session.rows||{});
+        const corrections=pids.filter(pid=>session.rows[pid]?.corrected).length;
+        const presentCount=pids.filter(pid=>["P","T"].includes(session.rows[pid]?.status)).length;
+        return <div key={key} style={{background:T.panel,border:`1px solid ${corrections>0?T.orangeBd:T.border}`,borderRadius:10,overflow:"hidden"}}>
+          <div onClick={()=>setExpanded(isOpen?null:key)} style={{padding:"10px 14px",display:"flex",gap:10,alignItems:"center",cursor:"pointer",background:isOpen?"#f8fafc":T.panel,borderBottom:isOpen?`1px solid ${T.border}`:undefined}}>
+            <div style={{width:36,height:36,borderRadius:8,background:T.navy,color:"#fff",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",flexShrink:0}}><span style={{fontSize:9,fontWeight:700,lineHeight:1,opacity:.7}}>S</span><span style={{fontSize:14,fontWeight:900,lineHeight:1,...mono}}>{session.session}</span></div>
+            <div style={{flex:1}}><div style={{fontWeight:700,fontSize:13,color:T.text}}>{session.date} — {session.topic}</div><div style={{fontSize:11,color:T.textSoft,marginTop:1}}>{presentCount}/{pids.length} present{corrections>0&&<span style={{marginLeft:8,color:T.orange,fontWeight:700}}>· {corrections} correction(s)</span>}</div></div>
+            <div style={{display:"flex",gap:3}}>{pids.map(pid=>{const row=session.rows[pid];if(!row)return null;return <AttCell key={pid} status={row.status} corrected={row.corrected} size={26}/>;})}</div>
+            <span style={{color:T.textSoft,fontSize:12}}>{isOpen?"▲":"▼"}</span>
           </div>
-          {expanded===key&&<div>
-            <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
-              <thead><tr style={{background:"#f8fafc",borderBottom:`1px solid ${T.border}`}}>
-                {["Participant","Status","Correction History","Action"].map(h=><th key={h} style={{padding:"7px 12px",textAlign:"left",fontSize:9,fontWeight:800,color:T.textSoft,textTransform:"uppercase",letterSpacing:".06em"}}>{h}</th>)}
-              </tr></thead>
-              <tbody>
-                {Object.entries(s.rows).map(([pid,row])=>{
-                  const p=participants.find(x=>x.id===pid);
-                  return <tr key={pid} style={{borderBottom:`1px solid ${T.border}`,background:row.corrected?T.orangeBg:T.panel}}>
-                    <td style={{padding:"8px 12px"}}><div style={{fontWeight:700}}>{p?.first} {p?.last}</div><div style={{...mono,fontSize:10,color:T.textSoft}}>{pid}</div></td>
-                    <td style={{padding:"8px 12px"}}><AttCell status={row.status} corrected={row.corrected} size={32}/></td>
-                    <td style={{padding:"8px 12px",fontSize:11}}>
-                      {row.corrected?<span style={{color:T.orange}}>Original: {row.original} → {row.status} · {row.corr_by} · {row.corr_ts}</span>:<span style={{color:T.textSoft}}>No corrections</span>}
-                    </td>
-                    <td style={{padding:"8px 12px"}}>
-                      <Btn sm variant="ghost" onClick={()=>setCorrTarget({sessionKey:key,pid,currentStatus:row.status,corrected:row.corrected,original:row.original,session:s.session,date:s.date,topic:s.topic})}>✎ Correct</Btn>
-                    </td>
-                  </tr>;
-                })}
-              </tbody>
-            </table>
-          </div>}
-        </div>
-      ))}
+          {isOpen&&<div style={{padding:"4px 14px 14px"}}>{pids.map(pid=>{const row=session.rows[pid];const p=participants.find(x=>x.id===pid);if(!row)return null;return <div key={pid} style={{display:"flex",gap:10,alignItems:"center",padding:"10px 0",borderBottom:`1px solid ${T.border}`}}><div style={{flex:1}}><div style={{fontWeight:700,fontSize:13}}>{p?.first} {p?.last}</div><div style={{fontSize:10,color:T.textSoft,...mono}}>{p?.id}</div>{row.corrected&&<div style={{fontSize:10,color:T.orange,marginTop:2}}>✎ Corrected {row.corr_ts} by {row.corr_by}: {row.corr_reason} (was: {row.original})</div>}</div><AttCell status={row.status} corrected={row.corrected} size={34}/><Btn sm variant="ghost" onClick={()=>setCorrTarget({sessionKey:key,pid,currentStatus:row.status,corrected:row.corrected,original:row.original,session:session.session,date:session.date,topic:session.topic})}>✎ Correct</Btn></div>;})}</div>}
+        </div>;
+      })}
     </div>}
-
-    {viewMode==="matrix"&&<div style={{background:T.panel,border:`1px solid ${T.border}`,borderRadius:10,overflow:"auto"}}>
-      <table style={{borderCollapse:"collapse",fontSize:11}}>
-        <thead><tr style={{background:"#f8fafc"}}>
-          <th style={{padding:"8px 12px",textAlign:"left",fontSize:11,fontWeight:800,whiteSpace:"nowrap",borderBottom:`1px solid ${T.border}`,borderRight:`1px solid ${T.border}`}}>Participant</th>
-          {sessions.map(([key,s])=><th key={key} style={{padding:"8px 8px",textAlign:"center",fontSize:9,fontWeight:800,color:T.textSoft,borderBottom:`1px solid ${T.border}`,borderRight:`1px solid ${T.border}`,minWidth:50}}>
-            <div style={mono}>S{s.session}</div><div style={{fontWeight:400,fontSize:8}}>{s.date.slice(5)}</div>
-          </th>)}
-          <th style={{padding:"8px 10px",textAlign:"center",fontSize:9,fontWeight:800,color:T.textSoft,borderBottom:`1px solid ${T.border}`}}>ATT%</th>
-        </tr></thead>
-        <tbody>
-          {cohortParts.map(p=>{
-            const stats=attStats(p.id);
-            return <tr key={p.id} style={{borderBottom:`1px solid ${T.border}`}}>
-              <td style={{padding:"7px 12px",fontWeight:700,whiteSpace:"nowrap",borderRight:`1px solid ${T.border}`}}>{p.first} {p.last}</td>
-              {sessions.map(([key,s])=>{
-                const row=s.rows[p.id];
-                return <td key={key} style={{padding:"4px 4px",textAlign:"center",borderRight:`1px solid ${T.border}`}}>
-                  {row?<AttCell status={row.status} corrected={row.corrected} size={28} onClick={()=>setCorrTarget({sessionKey:key,pid:p.id,currentStatus:row.status,corrected:row.corrected,original:row.original,session:s.session,date:s.date,topic:s.topic})}/>:<span style={{color:T.textSoft,fontSize:10}}>—</span>}
-                </td>;
-              })}
-              <td style={{padding:"7px 10px",textAlign:"center"}}><span style={{...mono,fontWeight:800,fontSize:11,color:stats.rate<80?T.red:T.green}}>{stats.rate}%</span></td>
-            </tr>;
-          })}
-        </tbody>
-      </table>
+    {viewMode==="matrix"&&<div style={{overflowX:"auto"}}>
+      {cohortParts.length===0?<div style={{padding:40,textAlign:"center",color:T.textSoft}}>No participants in this cohort</div>:<table style={{borderCollapse:"collapse",fontSize:12,minWidth:600}}>
+        <thead><tr style={{background:"#f8fafc"}}><th style={{padding:"8px 12px",textAlign:"left",fontWeight:700,color:T.textSoft,position:"sticky",left:0,background:"#f8fafc",zIndex:1,minWidth:160,fontSize:10,textTransform:"uppercase",letterSpacing:".05em"}}>Participant</th><th style={{padding:"8px 8px",textAlign:"center",fontWeight:700,color:T.textSoft,minWidth:55,fontSize:10}}>Rate</th>{filteredSessions.map(([k,s])=><th key={k} style={{padding:"5px 6px",textAlign:"center",fontWeight:700,color:T.textSoft,minWidth:34,fontSize:9}}>S{s.session}<br/><span style={{fontWeight:400,...mono,fontSize:8}}>{s.date.slice(5)}</span></th>)}</tr></thead>
+        <tbody>{cohortParts.map(p=>{const stats=attStats(p.id);return <tr key={p.id} style={{borderBottom:`1px solid ${T.border}`,background:stats.rate<80?T.rowRisk:T.panel}}><td style={{padding:"8px 12px",position:"sticky",left:0,zIndex:1,background:stats.rate<80?T.rowRisk:T.panel,borderRight:`1px solid ${T.border}`}}><div style={{fontWeight:700,fontSize:12}}>{p.first} {p.last}</div><div style={{fontSize:10,color:T.textSoft,...mono}}>{p.id}</div></td><td style={{padding:"8px 4px",textAlign:"center"}}><div style={{fontWeight:800,...mono,fontSize:12,color:stats.rate>=80?T.green:T.red}}>{stats.rate}%</div>{stats.corrections>0&&<div style={{fontSize:9,color:T.orange}}>✎{stats.corrections}</div>}</td>{filteredSessions.map(([k,s])=>{const row=s.rows[p.id];if(!row)return <td key={k} style={{padding:3,textAlign:"center"}}><span style={{color:T.textSoft,fontSize:9}}>—</span></td>;return <td key={k} style={{padding:3,textAlign:"center"}}><div onClick={()=>setCorrTarget({sessionKey:k,pid:p.id,currentStatus:row.status,corrected:row.corrected,original:row.original,session:s.session,date:s.date,topic:s.topic})} title={row.corrected?`Click to correct (was: ${row.original})`:"Click to correct"} style={{cursor:"pointer",display:"inline-block"}}><AttCell status={row.status} corrected={row.corrected} size={26}/></div></td>;})}</tr>;})}</tbody>
+      </table>}
     </div>}
-
+    {cohortParts.length>0&&<div style={{marginTop:16,background:T.panel,border:`1px solid ${T.border}`,borderRadius:10,padding:16}}><div style={{fontSize:10,fontWeight:800,color:T.textSoft,textTransform:"uppercase",letterSpacing:".06em",marginBottom:12}}>Attendance Summary — {(cohorts||[]).find(c=>c.id===+cohort)?.name}</div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))",gap:8}}>{cohortParts.map(p=>{const s=attStats(p.id);return <div key={p.id} style={{background:s.rate<80?T.redBg:T.panelAlt,border:`1px solid ${s.rate<80?T.redBd:T.border}`,borderRadius:8,padding:"10px 12px"}}><div style={{fontWeight:700,fontSize:12,marginBottom:4}}>{p.first} {p.last}</div><Bar val={s.rate}/><div style={{display:"flex",gap:8,marginTop:5,fontSize:10}}><span style={{color:T.green,fontWeight:700}}>P:{s.present}</span><span style={{color:T.amber,fontWeight:700}}>T:{s.tardy}</span><span style={{color:T.purple,fontWeight:700}}>E:{s.excused}</span><span style={{color:T.red,fontWeight:700}}>A:{s.absent}</span>{s.corrections>0&&<span style={{color:T.orange,fontWeight:700}}>✎{s.corrections}</span>}</div></div>;})}</div></div>}
     {corrTarget&&<CorrectionModal target={corrTarget} participants={participants} onSubmit={submitCorrection} onClose={()=>setCorrTarget(null)}/>}
   </div>;
 };
@@ -1916,13 +1894,14 @@ export default function App(){
         cohorts.forEach((c,i)=>{
           (results[i]||[]).forEach((r)=>{
             const key=`${c.id}_${r.session_num}`;
-            if(!byKey[key])byKey[key]={session:r.session_num,date:r.session_date||r.date||"",topic:r.topic||"",rows:{}};
+            if(!byKey[key])byKey[key]={cohort_id:c.id,session:r.session_num,date:r.session_date||r.date||"",topic:r.topic||"",pids:[],rows:{}};
             byKey[key].rows[r.participant_id]={status:r.status,corrected:r.corrected??false,original:r.original??null,corr_reason:r.corr_reason,corr_by:r.corr_by,corr_ts:r.corr_ts};
           });
         });
-        setAttendance(byKey);
+        Object.keys(byKey).forEach((k)=>{ byKey[k].pids=Object.keys(byKey[k].rows); });
+        setAttendance(Object.keys(byKey).length>0?byKey:buildAttendance());
       })
-      .catch((err)=>console.error("Attendance load failed:",err));
+      .catch((err)=>{ console.error("Attendance load failed:",err); setAttendance(buildAttendance()); });
   },[loading,cohorts]);
 
   const renewal = Math.max(0, Math.floor((new Date("2026-12-31")-new Date())/(1000*60*60*24)));
