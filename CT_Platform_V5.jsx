@@ -35,13 +35,17 @@ const T = {
 // CONSTANTS
 // ─────────────────────────────────────────────
 const PROGRAMS=[
-  {id:1,name:"Digital Literacy (Northstar)",short:"Digital Lit",hours:40,tuition:600},
-  {id:2,name:"CompTIA Security+",short:"Security+",hours:100,tuition:1800},
-  {id:3,name:"FAA Part 107 Drone Pilot",short:"Drone Pilot",hours:40,tuition:950},
-  {id:4,name:"Guest Service Gold",short:"Guest Svc",hours:40,tuition:450},
-  {id:5,name:"ServSafe",short:"ServSafe",hours:45,tuition:350},
-  {id:6,name:"Certiport AI Fundamentals",short:"AI Fundamentals",hours:40,tuition:750},
+  {id:1,name:"Digital Literacy (Northstar)",short:"Digital Lit",hours:40,tuition:600,helc_licensed:true,snap:false},
+  {id:2,name:"CompTIA Security+",short:"Security+",hours:100,tuition:1800,helc_licensed:true,snap:false},
+  {id:3,name:"FAA Part 107 Drone Pilot",short:"Drone Pilot",hours:40,tuition:950,helc_licensed:true,snap:false},
+  {id:4,name:"Guest Service Gold",short:"Guest Svc",hours:40,tuition:450,helc_licensed:true,snap:false},
+  {id:5,name:"ServSafe",short:"ServSafe",hours:45,tuition:350,helc_licensed:true,snap:false},
+  {id:6,name:"Certiport AI Fundamentals",short:"AI Fundamentals",hours:40,tuition:750,helc_licensed:true,snap:false},
+  {id:7,name:"SNAP E&T",short:"SNAP E&T",hours:240,tuition:0,helc_licensed:false,snap:true,cert:"SNAP E&T Certificate of Completion",funding_source:"ITA (DOES)",weekly_hours:20,duration_days:90,monitor:"Mr. White (DOES Monitor)",enrollment_goal:150,enrollment_deadline:"2026-06-01",tracks:["Workforce Development","Job Search"],eligibility:["Enrolled in SNAP (Supplemental Nutrition Assistance Program)","Active ITA (Individual Training Account) dollars confirmed via DOES / AJC","NOT currently enrolled in another training or education program","Able to commit to 20 hours per week","DC resident (address verified at intake)","Meets DOES SNAP E&T eligibility requirements per signed agreement"]},
 ];
+const isHelcProgram=(program_id)=>PROGRAMS.find(p=>p.id===program_id)?.helc_licensed??true;
+const isSnapProgram=(program_id)=>PROGRAMS.find(p=>p.id===program_id)?.snap??false;
+
 const INIT_COHORTS=[
   {id:1,prog:1,name:"Digital Lit — Winter 2026",start:"2026-01-13",sessions:20},
   {id:2,prog:2,name:"Security+ — Spring 2026",start:"2026-03-09",sessions:44},
@@ -49,6 +53,8 @@ const INIT_COHORTS=[
   {id:4,prog:4,name:"Guest Service — Winter 2026",start:"2026-01-20",sessions:20},
   {id:5,prog:5,name:"ServSafe — Winter 2026",start:"2026-01-27",sessions:22},
   {id:6,prog:6,name:"AI Fund — Spring 2026",start:"2026-03-16",sessions:20},
+  {id:7,prog:7,name:"SNAP E&T — Workforce Development (Summer 2026)",start:"2026-06-01",end:"2026-08-29",sessions:12,capacity:75,delivery:"In-Person",facilitator:"Anthony Pryor",location:"Room 101",status:"Active",notes:"Track 1 — Workforce Development. 20hrs/week in-person. ITA required.",snap_track:"Workforce Development"},
+  {id:8,prog:7,name:"SNAP E&T — Job Search (Summer 2026)",start:"2026-06-01",end:"2026-08-29",sessions:12,capacity:75,delivery:"Hybrid",facilitator:"Phyllis Powell",location:"Room 103 / Zoom",status:"Active",notes:"Track 2 — Job Search. 20hrs/week hybrid. ITA required. Career services focus.",snap_track:"Job Search"},
 ];
 const STAFF=["Anthony Pryor","Kevin Pryor","Dr. Monique Barr","Margaret Alexander",
              "Ramsey Dimando","Phyllis Powell","Veda Woods","Traci Jones",
@@ -60,6 +66,15 @@ const CORRECTION_REASONS=[
   "Late excused absence documentation received","Hybrid attendance — virtual log verified",
   "Tardy — arrived within first 15 minutes","Medical documentation received after entry",
   "System error at time of original entry","Other — see notes",
+];
+const COHORT_DROP_REASONS=[
+  "Schedule conflict — moving to another cohort","LOA — cohort will complete before return",
+  "Program transfer — changing programs","Administrative reassignment",
+  "Cohort cancelled or closed","Participant request","Capacity correction","Other — see notes",
+];
+const COHORT_ASSIGN_REASONS=[
+  "Initial enrollment","Transfer from another cohort","Return from LOA",
+  "Cohort merge / restructure","Administrative assignment","Make-up / catch-up cohort","Other — see notes",
 ];
 const WITHDRAWAL_REASONS=[
   "Personal","Employment Conflict","Financial","Medical","Moved",
@@ -85,6 +100,27 @@ const HELC_GAPS=[
   {id:7,item:"Faculty Currency Documentation",owner:"Dr. Monique Barr",due:"Apr 30",pct:45,sev:"HIGH"},
   {id:8,item:"Employment Follow-Up Backfill",owner:"Anthony Pryor",due:"Jul 31",pct:40,sev:"HIGH"},
 ];
+
+const SNAP_TRACKS=["Workforce Development","Job Search"];
+const SNAP_OUTREACH_PHASES=[
+  {phase:1,label:"Phase 1 — Launch",dates:"Mar 16 – Apr 3",target:35},
+  {phase:2,label:"Phase 2 — High Volume",dates:"Apr 6 – Apr 24",target:80},
+  {phase:3,label:"Phase 3 — Conversion Push",dates:"Apr 27 – May 8",target:125},
+  {phase:4,label:"Phase 4 — Final Fill",dates:"May 11 – Jun 1",target:150},
+];
+const SNAP_ELIGIBILITY_CHECKLIST=[
+  {key:"snap_enrolled",label:"SNAP Enrolled",required:true},
+  {key:"ita_verified",label:"ITA Verified (DOES / AJC)",required:true},
+  {key:"not_enrolled_other",label:"Not Enrolled in Another Program",required:true},
+  {key:"dc_resident",label:"DC Resident Confirmed",required:true},
+  {key:"commitment_20hrs",label:"20 hrs/week Commitment Confirmed",required:true},
+  {key:"does_agreement",label:"DOES SNAP E&T Agreement Signed",required:true},
+];
+const SNAP_FUNDING="SNAP/ITA";
+
+const helcParticipants=(participants)=>participants.filter(p=>isHelcProgram(p.program_id));
+const snapParticipants=(participants)=>participants.filter(p=>isSnapProgram(p.program_id));
+const itaVerifiedSnap=(participants)=>snapParticipants(participants).filter(p=>p.ita_verified);
 
 // Document type definitions
 const DOC_TYPES=[
@@ -117,9 +153,11 @@ const MAX_FILE_MB=10;
 // ─────────────────────────────────────────────
 const mkDocFile=(name,size,by,at,ref)=>({name,size,uploaded_by:by,uploaded_at:at,storage_ref:ref,upload_id:`UPL-${Math.floor(Math.random()*9000)+1000}`});
 const MA="Margaret Alexander";
+const seedCohortHistory=(pid,cohort_id,cohort_name,by,at)=>([{action:"ASSIGN",cohort_id,cohort_name,reason:"Initial enrollment",by,at}]);
 
 const SEED_PARTICIPANTS=[
   {id:"CT-2026-0001",first:"Marcus",last:"Johnson",dob:"1994-05-12",gender:"Male",race:"Black / African American",hispanic:false,lang:"English",email:"marcus.j@email.com",phone:"202-555-0101",dc:true,ward:7,zip:"20019",veteran:false,prior_ed:"High School Diploma",program_id:2,cohort_id:2,status:"Active",funding:"WIOA",govt_funded:true,enroll_date:"2026-03-09",hours_req:100,hours_done:42,att:92,score:78,academic_warning:false,loa:false,loa_return:null,withdrawal_date:null,withdrawal_reason:"",completion_date:null,cert_result:null,employer:null,tuition:1800,paid:1800,balance:0,payment_status:"Paid",staff_notes:"Strong progress.",
+   cohort_history:[{action:"ASSIGN",cohort_id:2,cohort_name:"Security+ — Spring 2026",reason:"Initial enrollment",by:MA,at:"2026-03-09 09:00"}],
    docs:{enrollment:true,id:true,ferpa:true,handbook:true,tabe:true},
    doc_files:{
      enrollment:mkDocFile("EnrollmentAgreement_Marcus.pdf",142000,MA,"2026-03-09 08:30","docs/CT-2026-0001/enrollment.pdf"),
@@ -130,6 +168,7 @@ const SEED_PARTICIPANTS=[
    },edit_count:0,last_edited_by:"",last_edited_at:""},
 
   {id:"CT-2026-0002",first:"Tamara",last:"Williams",dob:"1998-11-03",gender:"Female",race:"Black / African American",hispanic:false,lang:"English",email:"tamara.w@email.com",phone:"202-555-0102",dc:true,ward:8,zip:"20020",veteran:false,prior_ed:"Some College",program_id:1,cohort_id:1,status:"Active",funding:"DC WIC",govt_funded:true,enroll_date:"2026-01-13",hours_req:40,hours_done:28,att:85,score:72,academic_warning:false,loa:false,loa_return:null,withdrawal_date:null,withdrawal_reason:"",completion_date:null,cert_result:null,employer:null,tuition:600,paid:600,balance:0,payment_status:"Paid",staff_notes:"",
+   cohort_history:[{action:"ASSIGN",cohort_id:1,cohort_name:"Digital Lit — Winter 2026",reason:"Initial enrollment",by:MA,at:"2026-01-13 09:00"}],
    docs:{enrollment:true,id:true,ferpa:true,handbook:true,tabe:false},
    doc_files:{
      enrollment:mkDocFile("Enrollment_Tamara.pdf",140000,MA,"2026-01-13 09:00","docs/CT-2026-0002/enrollment.pdf"),
@@ -140,6 +179,7 @@ const SEED_PARTICIPANTS=[
    },edit_count:0,last_edited_by:"",last_edited_at:""},
 
   {id:"CT-2026-0003",first:"Devon",last:"Carter",dob:"1990-07-22",gender:"Male",race:"Black / African American",hispanic:false,lang:"English",email:"devon.c@email.com",phone:"202-555-0103",dc:true,ward:5,zip:"20011",veteran:true,prior_ed:"Associate Degree",program_id:3,cohort_id:3,status:"Active",funding:"WIOA",govt_funded:true,enroll_date:"2026-03-23",hours_req:40,hours_done:8,att:74,score:65,academic_warning:true,loa:false,loa_return:null,withdrawal_date:null,withdrawal_reason:"",completion_date:null,cert_result:null,employer:null,tuition:950,paid:475,balance:475,payment_status:"Partial",staff_notes:"CAP initiated 3/28.",
+   cohort_history:[{action:"ASSIGN",cohort_id:3,cohort_name:"Drone Pilot — Spring 2026",reason:"Initial enrollment",by:MA,at:"2026-03-23 09:00"}],
    docs:{enrollment:true,id:true,ferpa:false,handbook:true,tabe:false},
    doc_files:{
      enrollment:mkDocFile("Enrollment_Devon.pdf",138000,MA,"2026-03-23 08:00","docs/CT-2026-0003/enrollment.pdf"),
@@ -150,6 +190,7 @@ const SEED_PARTICIPANTS=[
    },edit_count:1,last_edited_by:"Anthony Pryor",last_edited_at:"2026-03-28 10:15"},
 
   {id:"CT-2026-0004",first:"Keisha",last:"Monroe",dob:"1996-03-14",gender:"Female",race:"Black / African American",hispanic:false,lang:"English",email:"keisha.m@email.com",phone:"202-555-0104",dc:true,ward:6,zip:"20032",veteran:false,prior_ed:"High School Diploma",program_id:5,cohort_id:5,status:"Completed",funding:"Self-Pay",govt_funded:false,enroll_date:"2026-01-27",hours_req:45,hours_done:45,att:96,score:88,academic_warning:false,loa:false,loa_return:null,withdrawal_date:null,withdrawal_reason:"",completion_date:"2026-03-07",cert_result:"Pass",employer:"Marriott Marquis DC",tuition:350,paid:350,balance:0,payment_status:"Paid",staff_notes:"Hired within 2 weeks.",
+   cohort_history:[{action:"ASSIGN",cohort_id:5,cohort_name:"ServSafe — Winter 2026",reason:"Initial enrollment",by:MA,at:"2026-01-27 09:00"}],
    docs:{enrollment:true,id:true,ferpa:true,handbook:true,tabe:true},
    doc_files:{
      enrollment:mkDocFile("Enrollment_Keisha.pdf",141000,MA,"2026-01-27 09:00","docs/CT-2026-0004/enrollment.pdf"),
@@ -160,6 +201,7 @@ const SEED_PARTICIPANTS=[
    },edit_count:0,last_edited_by:"",last_edited_at:""},
 
   {id:"CT-2026-0005",first:"Jordan",last:"Pierce",dob:"1993-09-08",gender:"Non-binary",race:"Hispanic / Latino",hispanic:true,lang:"Spanish",email:"jordan.p@email.com",phone:"202-555-0105",dc:true,ward:1,zip:"20001",veteran:false,prior_ed:"Bachelor's Degree",program_id:6,cohort_id:6,status:"Active",funding:"WIOA",govt_funded:true,enroll_date:"2026-03-16",hours_req:40,hours_done:12,att:88,score:82,academic_warning:false,loa:false,loa_return:null,withdrawal_date:null,withdrawal_reason:"",completion_date:null,cert_result:null,employer:null,tuition:750,paid:750,balance:0,payment_status:"Paid",staff_notes:"",
+   cohort_history:[{action:"ASSIGN",cohort_id:6,cohort_name:"AI Fund — Spring 2026",reason:"Initial enrollment",by:MA,at:"2026-03-16 09:00"}],
    docs:{enrollment:true,id:true,ferpa:true,handbook:true,tabe:false},
    doc_files:{
      enrollment:mkDocFile("Enrollment_Jordan.pdf",139000,MA,"2026-03-16 09:00","docs/CT-2026-0005/enrollment.pdf"),
@@ -170,6 +212,7 @@ const SEED_PARTICIPANTS=[
    },edit_count:0,last_edited_by:"",last_edited_at:""},
 
   {id:"CT-2026-0006",first:"Aaliyah",last:"Thompson",dob:"2001-01-19",gender:"Female",race:"Black / African American",hispanic:false,lang:"English",email:"aaliyah.t@email.com",phone:"202-555-0106",dc:true,ward:4,zip:"20010",veteran:false,prior_ed:"High School Diploma",program_id:4,cohort_id:4,status:"LOA",funding:"DC WIC",govt_funded:true,enroll_date:"2026-01-20",hours_req:40,hours_done:20,att:78,score:68,academic_warning:true,loa:true,loa_return:"2026-04-10",withdrawal_date:null,withdrawal_reason:"",completion_date:null,cert_result:null,employer:null,tuition:450,paid:200,balance:250,payment_status:"Partial",staff_notes:"LOA approved 3/1. Family medical emergency.",
+   cohort_history:[{action:"ASSIGN",cohort_id:4,cohort_name:"Guest Service — Winter 2026",reason:"Initial enrollment",by:MA,at:"2026-01-20 09:00"}],
    docs:{enrollment:true,id:true,ferpa:true,handbook:false,tabe:false},
    doc_files:{
      enrollment:mkDocFile("Enrollment_Aaliyah.pdf",140000,MA,"2026-01-20 08:30","docs/CT-2026-0006/enrollment.pdf"),
@@ -380,13 +423,50 @@ const DropZone=({docType,currentFile,onUpload,onRemove,uploadedBy,disabled})=>{
 // ─────────────────────────────────────────────
 // PARTICIPANT EDIT DRAWER (V5 — with doc upload)
 // ─────────────────────────────────────────────
-const ParticipantDrawer=({participant,onSave,onClose,addAudit,uploadedBy="Margaret Alexander",cohorts})=>{
+const ParticipantDrawer=({participant,onSave,onClose,addAudit,uploadedBy="Margaret Alexander",cohorts,attendance={}})=>{
   const [tab,setTab]=useState("profile");
   const [form,setForm]=useState({...participant,doc_files:{...participant.doc_files}});
   const [dirty,setDirty]=useState({});
   const [withdrawConfirm,setWithdrawConfirm]=useState(false);
+  const [cohortAction,setCohortAction]=useState(null);
+  const [cohortReason,setCohortReason]=useState("");
+  const [cohortNotes,setCohortNotes]=useState("");
+  const [cohortBy,setCohortBy]=useState(STAFF[0]);
+  const [cohortTarget,setCohortTarget]=useState("");
+  const [cohortConfirm,setCohortConfirm]=useState(false);
+  const [academicCohortId,setAcademicCohortId]=useState("");
 
   const prog=PROGRAMS.find(p=>p.id===form.program_id);
+
+  useEffect(()=>{
+    const ids=new Set();
+    if(form.cohort_id)ids.add(form.cohort_id);
+    (form.cohort_history||[]).forEach(h=>{if(h.cohort_id)ids.add(h.cohort_id);});
+    const pc=(cohorts||[]).filter(c=>ids.has(c.id));
+    setAcademicCohortId(pc.length===1?pc[0].id:(form.cohort_id||""));
+  },[participant?.id,form.cohort_id,form.cohort_history,cohorts]);
+
+  const academicLiveStats=useMemo(()=>{
+    if(!academicCohortId)return null;
+    const cid=+academicCohortId;
+    const sessionEntries=Object.entries(attendance).filter(([k])=>k.startsWith(`${cid}_`));
+    if(sessionEntries.length===0)return null;
+    const pid=participant.id;
+    let P=0,T=0,A=0,E=0,corrections=0,total=0;
+    sessionEntries.forEach(([,session])=>{
+      const row=session.rows?.[pid];
+      if(!row)return;
+      total++;
+      if(row.status==="P")P++;
+      else if(row.status==="T")T++;
+      else if(row.status==="A")A++;
+      else if(row.status==="E")E++;
+      if(row.corrected)corrections++;
+    });
+    const denominator=total-E;
+    const rate=denominator>0?Math.round(((P+T)/denominator)*1000)/10:0;
+    return{P,T,A,E,corrections,total,sessionsTotal:sessionEntries.length,rate};
+  },[academicCohortId,attendance,participant.id]);
   const sap=sapCheck(form.att,form.score);
   const docsCount=Object.values(form.docs).filter(Boolean).length;
   const missingReq=DOC_TYPES.filter(d=>d.req&&!form.docs[d.key]);
@@ -442,6 +522,7 @@ const ParticipantDrawer=({participant,onSave,onClose,addAudit,uploadedBy="Margar
 
   const pctDone=prog?Math.round((form.hours_done/prog.hours)*100):0;
   const refundAmt=calcRefund(form.tuition,pctDone);
+  const isSnap=isSnapProgram(form.program_id);
 
   const drawerTabs=[
     {id:"profile",label:"Profile"},
@@ -450,6 +531,7 @@ const ParticipantDrawer=({participant,onSave,onClose,addAudit,uploadedBy="Margar
     {id:"status",label:"Status"},
     {id:"docs",label:`Documents ${docsCount<5?"⚠":"✓"}`},
     {id:"notes",label:"Notes"},
+    ...(isSnap?[{id:"snap",label:"🥗 SNAP / ITA"}]:[]),
   ];
 
   return(
@@ -496,64 +578,200 @@ const ParticipantDrawer=({participant,onSave,onClose,addAudit,uploadedBy="Margar
           </div>}
 
           {/* ENROLLMENT */}
-          {tab==="enrollment"&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
-            <Field label="Program" span={2}>
-              <FSelect value={form.program_id} onChange={e=>set("program_id",+e.target.value)}>
-                {PROGRAMS.map(p=><option key={p.id} value={p.id}>{p.name} — {p.hours}h / ${p.tuition}</option>)}
-              </FSelect>
-            </Field>
-            <Field label="Cohort">
-              <FSelect value={form.cohort_id||""} onChange={e=>set("cohort_id",+e.target.value)}>
-                <option value="">No cohort</option>
-                {cohorts.filter(c=>c.prog===form.program_id).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
-              </FSelect>
-            </Field>
-            <Field label="Funding Source" required>
-              <FSelect value={form.funding} onChange={e=>set("funding",e.target.value)}>
-                {["WIOA","DC WIC","Employer","Self-Pay","Scholarship","Other"].map(f=><option key={f}>{f}</option>)}
-              </FSelect>
-            </Field>
-            <Field label="Enrollment Date"><FInput type="date" value={form.enroll_date||""} onChange={e=>set("enroll_date",e.target.value)}/></Field>
-            <Field label="Govt Funded"><FSelect value={form.govt_funded?"yes":"no"} onChange={e=>set("govt_funded",e.target.value==="yes")}><option value="yes">Yes</option><option value="no">No</option></FSelect></Field>
-            <SectionHead>Financials</SectionHead>
-            <Field label="Tuition ($)"><FInput type="number" value={form.tuition} onChange={e=>set("tuition",+e.target.value)}/></Field>
-            <Field label="Amount Paid ($)"><FInput type="number" value={form.paid} onChange={e=>set("paid",+e.target.value)}/></Field>
-            <Field label="Balance" hint="Auto-calculated"><FInput value={`$${(form.tuition-form.paid).toLocaleString()}`} disabled style={{background:"#f1f5f9",color:T.textMid}}/></Field>
-            <Field label="Payment Status">
-              <FSelect value={form.payment_status} onChange={e=>set("payment_status",e.target.value)}>
-                {["Paid","Partial","Pending","Waived","Scholarship"].map(s=><option key={s}>{s}</option>)}
-              </FSelect>
-            </Field>
-          </div>}
+          {tab==="enrollment"&&(function(){
+            const currentCohort=cohorts.find(c=>c.id===form.cohort_id);
+            const availableCohorts=cohorts.filter(c=>c.prog===form.program_id&&c.id!==form.cohort_id&&(c.status||"Active")==="Active");
+            const history=form.cohort_history||[];
+            const commitAdd=()=>{
+              if(!cohortTarget||!cohortReason)return;
+              const newCohort=cohorts.find(c=>c.id===+cohortTarget);
+              const entry={action:"ASSIGN",cohort_id:newCohort.id,cohort_name:newCohort.name,reason:cohortReason+(cohortNotes?` — ${cohortNotes}`:""),by:cohortBy,at:ts()};
+              set("cohort_id",newCohort.id);
+              set("cohort_history",[...history,entry]);
+              addAudit("COHORT_ASSIGN","cohort_assignment_history",`${participant.id}/COHORT-${newCohort.id}`,`${participant.first} ${participant.last} added to "${newCohort.name}". `+(currentCohort?`Previous: "${currentCohort.name}". `:"No prior cohort. ")+`Reason: ${entry.reason}. By: ${cohortBy}.`,cohortBy,false);
+              resetPanel();
+            };
+            const commitDrop=()=>{
+              if(!cohortReason)return;
+              const entry={action:"DROP",cohort_id:currentCohort?.id||null,cohort_name:currentCohort?.name||"—",reason:cohortReason+(cohortNotes?` — ${cohortNotes}`:""),by:cohortBy,at:ts()};
+              set("cohort_id",null);
+              set("cohort_history",[...history,entry]);
+              addAudit("COHORT_DROP","cohort_assignment_history",`${participant.id}/COHORT-${currentCohort?.id}`,`${participant.first} ${participant.last} dropped from "${currentCohort?.name}". Reason: ${entry.reason}. By: ${cohortBy}.`,cohortBy,false);
+              resetPanel();
+            };
+            const resetPanel=()=>{setCohortAction(null);setCohortReason("");setCohortNotes("");setCohortBy(STAFF[0]);setCohortTarget("");setCohortConfirm(false);};
+            return <div style={{display:"flex",flexDirection:"column",gap:16}}>
+              <div style={{background:currentCohort?T.blueFaint:T.panelAlt,border:`1px solid ${currentCohort?T.blueLight:T.border}`,borderRadius:10,padding:"12px 16px"}}>
+                <div style={{fontSize:10,fontWeight:800,color:T.textSoft,textTransform:"uppercase",letterSpacing:".06em",marginBottom:8}}>Current Cohort</div>
+                {currentCohort?<div style={{display:"flex",alignItems:"flex-start",gap:12}}>
+                  <div style={{flex:1}}>
+                    <div style={{fontWeight:800,fontSize:14,color:T.navy,marginBottom:3}}>{currentCohort.name}</div>
+                    <div style={{fontSize:11,color:T.textMid,display:"flex",gap:12,flexWrap:"wrap"}}><span>📅 {currentCohort.start} → {currentCohort.end||"—"}</span><span>🖥 {currentCohort.delivery||"—"}</span><span>👤 {currentCohort.facilitator||"—"}</span></div>
+                    {history.length>0&&(()=>{const last=[...history].reverse().find(h=>h.action==="ASSIGN");return last?<div style={{fontSize:10,color:T.textSoft,marginTop:5}}>Added {last.at} by {last.by} · Reason: {last.reason}</div>:null;})()}
+                  </div>
+                  <div style={{display:"flex",gap:6,flexShrink:0}}>
+                    {availableCohorts.length>0&&<button onClick={()=>{resetPanel();setCohortAction("add");}} style={{padding:"6px 12px",borderRadius:6,fontSize:12,fontWeight:700,background:T.blueLight,color:T.blue,border:`1px solid ${T.blue}`,cursor:"pointer"}}>⇄ Transfer</button>}
+                    <button onClick={()=>{resetPanel();setCohortAction("drop");}} style={{padding:"6px 12px",borderRadius:6,fontSize:12,fontWeight:700,background:T.redBg,color:T.red,border:`1px solid ${T.redBd}`,cursor:"pointer"}}>✕ Drop</button>
+                  </div>
+                </div>:<div style={{display:"flex",alignItems:"center",gap:12}}>
+                  <div style={{flex:1,fontSize:12,color:T.textMid}}>Not assigned to any cohort.</div>
+                  <button onClick={()=>{resetPanel();setCohortAction("add");}} style={{padding:"6px 14px",borderRadius:6,fontSize:12,fontWeight:700,background:T.blue,color:"#fff",border:"none",cursor:"pointer"}}>+ Add to Cohort</button>
+                </div>}
+              </div>
+              {cohortAction==="add"&&<div style={{background:T.panelAlt,border:`1px solid ${T.border}`,borderRadius:10,padding:"14px 16px",display:"flex",flexDirection:"column",gap:12}}>
+                <div style={{fontWeight:800,fontSize:13,color:T.navy}}>{currentCohort?"Transfer to Another Cohort":"Add to Cohort"}</div>
+                {currentCohort&&<Callout type="warn">Transferring will <strong>remove</strong> this participant from &ldquo;{currentCohort.name}&rdquo; and assign them to the selected cohort. Both changes are logged to the audit trail.</Callout>}
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+                  <Field label="Assign to Cohort" required span={2}>
+                    <FSelect value={cohortTarget} onChange={e=>setCohortTarget(e.target.value)}>
+                      <option value="">Select cohort…</option>
+                      {availableCohorts.length>0?availableCohorts.map(c=><option key={c.id} value={c.id}>{c.name} ({(c.delivery||"—")} · {c.start})</option>):<option disabled>No active cohorts available for this program</option>}
+                    </FSelect>
+                  </Field>
+                  <Field label="Reason" required span={2}>
+                    <FSelect value={cohortReason} onChange={e=>setCohortReason(e.target.value)}><option value="">Select reason…</option>{COHORT_ASSIGN_REASONS.map(r=><option key={r}>{r}</option>)}</FSelect>
+                  </Field>
+                  {cohortReason==="Other — see notes"&&<Field label="Notes" required span={2}><FTextarea value={cohortNotes} onChange={e=>setCohortNotes(e.target.value)} placeholder="Describe the reason in detail…"/></Field>}
+                  <Field label="Actioned By" required span={2}><FSelect value={cohortBy} onChange={e=>setCohortBy(e.target.value)}>{STAFF.map(s=><option key={s}>{s}</option>)}</FSelect></Field>
+                </div>
+                <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}><Btn variant="secondary" sm onClick={resetPanel}>Cancel</Btn><Btn variant="primary" sm onClick={commitAdd} disabled={!cohortTarget||!cohortReason}>{currentCohort?"Confirm Transfer + Log":"Add to Cohort + Log"}</Btn></div>
+              </div>}
+              {cohortAction==="drop"&&<div style={{background:T.redBg,border:`1px solid ${T.redBd}`,borderRadius:10,padding:"14px 16px",display:"flex",flexDirection:"column",gap:12}}>
+                <div style={{fontWeight:800,fontSize:13,color:T.red}}>Drop from Cohort</div>
+                <Callout type="danger"><strong>{participant.first} {participant.last}</strong> will be removed from &ldquo;{currentCohort?.name}&rdquo;. They will remain enrolled in the program with no cohort assignment. This action is logged to the audit trail and cannot be undone without re-adding.</Callout>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+                  <Field label="Reason for Drop" required span={2}><FSelect value={cohortReason} onChange={e=>setCohortReason(e.target.value)}><option value="">Select reason…</option>{COHORT_DROP_REASONS.map(r=><option key={r}>{r}</option>)}</FSelect></Field>
+                  {cohortReason==="Other — see notes"&&<Field label="Notes" required span={2}><FTextarea value={cohortNotes} onChange={e=>setCohortNotes(e.target.value)} placeholder="Describe the reason in detail…"/></Field>}
+                  <Field label="Actioned By" required span={2}><FSelect value={cohortBy} onChange={e=>setCohortBy(e.target.value)}>{STAFF.map(s=><option key={s}>{s}</option>)}</FSelect></Field>
+                </div>
+                {!cohortConfirm?<div style={{display:"flex",gap:8,justifyContent:"flex-end"}}><Btn variant="secondary" sm onClick={resetPanel}>Cancel</Btn><Btn variant="danger" sm onClick={()=>setCohortConfirm(true)} disabled={!cohortReason}>Confirm Drop</Btn></div>:<div style={{background:"#fff",border:`1px solid ${T.redBd}`,borderRadius:8,padding:"10px 14px",display:"flex",alignItems:"center",gap:10,justifyContent:"space-between"}}><span style={{fontSize:12,fontWeight:700,color:T.red}}>⚠ Are you sure? This will be logged and cannot be reversed without re-assigning.</span><div style={{display:"flex",gap:6}}><Btn variant="secondary" sm onClick={()=>setCohortConfirm(false)}>Back</Btn><Btn variant="danger" sm onClick={commitDrop}>Yes — Drop + Log Audit</Btn></div></div>}
+              </div>}
+              {history.length>0&&<div style={{background:T.panel,border:`1px solid ${T.border}`,borderRadius:10}}>
+                <div style={{padding:"10px 16px",borderBottom:`1px solid ${T.border}`,fontSize:10,fontWeight:800,color:T.textSoft,textTransform:"uppercase",letterSpacing:".06em"}}>Cohort History — {history.length} event{history.length!==1?"s":""}</div>
+                <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
+                  <thead><tr style={{background:"#f8fafc"}}>{["Timestamp","Action","Cohort","Reason","By"].map(h=><th key={h} style={{padding:"7px 12px",textAlign:"left",fontSize:9,fontWeight:800,color:T.textSoft,textTransform:"uppercase",letterSpacing:".06em",borderBottom:`1px solid ${T.border}`}}>{h}</th>)}</tr></thead>
+                  <tbody>{[...history].reverse().map((entry,i)=><tr key={i} style={{borderBottom:`1px solid ${T.border}`,background:entry.action==="DROP"?T.redBg:T.panel}}><td style={{padding:"8px 12px",...mono,fontSize:10,color:T.textSoft,whiteSpace:"nowrap"}}>{entry.at}</td><td style={{padding:"8px 12px"}}><span style={{display:"inline-block",borderRadius:4,padding:"2px 8px",fontSize:10,fontWeight:700,background:entry.action==="ASSIGN"?T.blueLight:T.redBg,color:entry.action==="ASSIGN"?T.blue:T.red,border:`1px solid ${entry.action==="ASSIGN"?"#93c5fd":T.redBd}`}}>{entry.action==="ASSIGN"?"➕ Added":"➖ Dropped"}</span></td><td style={{padding:"8px 12px",fontWeight:600,fontSize:12}}>{entry.cohort_name||"—"}</td><td style={{padding:"8px 12px",fontSize:11,color:T.textMid}}>{entry.reason}</td><td style={{padding:"8px 12px",fontSize:11,color:T.textMid}}>{entry.by}</td></tr>)}</tbody>
+                </table>
+              </div>}
+              <div style={{borderTop:`1px solid ${T.border}`,paddingTop:16}}><div style={{fontSize:10,fontWeight:800,color:T.textSoft,textTransform:"uppercase",letterSpacing:".06em",marginBottom:12}}>Enrollment Details</div></div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+                <Field label="Program" span={2}><FSelect value={form.program_id} onChange={e=>set("program_id",+e.target.value)}>{PROGRAMS.map(p=><option key={p.id} value={p.id}>{p.name} — {p.hours}h / ${p.tuition}</option>)}</FSelect></Field>
+                <Field label="Funding Source" required><FSelect value={form.funding} onChange={e=>set("funding",e.target.value)}>{["WIOA","DC WIC","SNAP/ITA","Employer","Self-Pay","Scholarship","Other"].map(f=><option key={f}>{f}</option>)}</FSelect></Field>
+                <Field label="Enrollment Date"><FInput type="date" value={form.enroll_date||""} onChange={e=>set("enroll_date",e.target.value)}/></Field>
+                <Field label="Govt Funded"><FSelect value={form.govt_funded?"yes":"no"} onChange={e=>set("govt_funded",e.target.value==="yes")}><option value="yes">Yes</option><option value="no">No</option></FSelect></Field>
+              </div>
+              <div style={{borderTop:`1px solid ${T.border}`,paddingTop:16}}><div style={{fontSize:10,fontWeight:800,color:T.textSoft,textTransform:"uppercase",letterSpacing:".06em",marginBottom:12}}>Financials</div><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+                <Field label="Tuition ($)"><FInput type="number" value={form.tuition} onChange={e=>set("tuition",+e.target.value)}/></Field>
+                <Field label="Amount Paid ($)"><FInput type="number" value={form.paid} onChange={e=>set("paid",+e.target.value)}/></Field>
+                <Field label="Balance" hint="Auto-calculated"><FInput value={`$${(form.tuition-form.paid).toLocaleString()}`} disabled style={{background:"#f1f5f9",color:T.textMid}}/></Field>
+                <Field label="Payment Status"><FSelect value={form.payment_status} onChange={e=>set("payment_status",e.target.value)}>{["Paid","Partial","Pending","Waived","Scholarship"].map(s=><option key={s}>{s}</option>)}</FSelect></Field>
+              </div></div>
+            </div>;
+          })()}
 
           {/* ACADEMIC */}
-          {tab==="academic"&&<div style={{display:"flex",flexDirection:"column",gap:14}}>
-            <div style={{background:sap?T.greenBg:T.redBg,border:`1px solid ${sap?T.greenBd:T.redBd}`,borderRadius:8,padding:"11px 14px",display:"flex",gap:10,alignItems:"center"}}>
-              <span style={{fontSize:16}}>{sap?"✅":"❌"}</span>
-              <div>
-                <div style={{fontWeight:800,fontSize:13,color:sap?T.green:T.red}}>SAP: {sap?"Meeting Standards":"Below Threshold"}</div>
-                <div style={{fontSize:11,color:T.textMid,marginTop:1}}>Att ≥80% AND Score ≥70% required (HELC)</div>
+          {tab==="academic"&&(()=>{
+            const participantCohorts=(()=>{
+              const ids=new Set();
+              if(form.cohort_id)ids.add(form.cohort_id);
+              (form.cohort_history||[]).forEach(h=>{if(h.cohort_id)ids.add(h.cohort_id);});
+              return (cohorts||[]).filter(c=>ids.has(c.id));
+            })();
+            const selectedCohort=cohorts.find(c=>c.id===+academicCohortId);
+            const liveStats=academicLiveStats;
+            const liveAtt=liveStats?liveStats.rate:form.att;
+            const liveSap=sapCheck(liveAtt,form.score);
+            const isSnapAcad=isSnapProgram(form.program_id);
+            return (
+              <div style={{display:"flex",flexDirection:"column",gap:14}}>
+                {isSnapAcad?(
+                  <div style={{background:T.blueFaint,border:`1px solid ${T.blueLight}`,borderRadius:8,padding:"11px 14px",display:"flex",gap:10,alignItems:"center"}}>
+                    <span style={{fontSize:16}}>ℹ️</span>
+                    <div>
+                      <div style={{fontWeight:800,fontSize:13,color:T.blue}}>SNAP E&T — DOES Attendance Standards Apply</div>
+                      <div style={{fontSize:11,color:T.textMid,marginTop:1}}>HELC SAP (80% att / 70% score) does not apply to this participant. Track attendance for DOES reporting purposes. Minimum: 80% attendance required by DOES SNAP E&T agreement.</div>
+                    </div>
+                  </div>
+                ):(
+                  <div style={{background:liveSap?T.greenBg:T.redBg,border:`1px solid ${liveSap?T.greenBd:T.redBd}`,borderRadius:8,padding:"11px 14px",display:"flex",gap:10,alignItems:"center"}}>
+                    <span style={{fontSize:16}}>{liveSap?"✅":"❌"}</span>
+                    <div>
+                      <div style={{fontWeight:800,fontSize:13,color:liveSap?T.green:T.red}}>SAP: {liveSap?"Meeting Standards":"Below Threshold"}</div>
+                      <div style={{fontSize:11,color:T.textMid,marginTop:1}}>Att ≥80% AND Score ≥70% required (HELC)</div>
+                    </div>
+                  </div>
+                )}
+                {participantCohorts.length>1?(
+                  <div style={{background:T.panelAlt,border:`1px solid ${T.border}`,borderRadius:8,padding:"10px 14px"}}>
+                    <label style={{fontSize:10,fontWeight:800,color:T.textSoft,textTransform:"uppercase",letterSpacing:".06em",display:"block",marginBottom:6}}>View Stats For Cohort</label>
+                    <FSelect value={academicCohortId} onChange={e=>setAcademicCohortId(e.target.value)} style={{width:"100%",fontSize:13}}>
+                      <option value="">— Select cohort —</option>
+                      {participantCohorts.map(c=><option key={c.id} value={c.id}>{c.name}{c.id===form.cohort_id?" (current)":" (past)"}</option>)}
+                    </FSelect>
+                    {selectedCohort&&<div style={{fontSize:11,color:T.textSoft,marginTop:6,display:"flex",gap:12,flexWrap:"wrap"}}><span>📅 {selectedCohort.start} → {selectedCohort.end||"—"}</span><span>🖥 {selectedCohort.delivery||"—"}</span><span>👤 {selectedCohort.facilitator||"—"}</span></div>}
+                  </div>
+                ):participantCohorts.length===1?(
+                  <div style={{background:T.blueFaint,border:`1px solid ${T.blueLight}`,borderRadius:8,padding:"9px 14px",display:"flex",alignItems:"center",gap:10}}>
+                    <span style={{fontSize:12}}>🗂</span>
+                    <div>
+                      <div style={{fontWeight:700,fontSize:12,color:T.navy}}>{participantCohorts[0].name}</div>
+                      <div style={{fontSize:10,color:T.textSoft,marginTop:1,display:"flex",gap:10}}><span>{participantCohorts[0].delivery||"—"}</span><span>{participantCohorts[0].start} → {participantCohorts[0].end||"—"}</span><span>👤 {participantCohorts[0].facilitator||"—"}</span></div>
+                    </div>
+                  </div>
+                ):(
+                  <div style={{background:T.amberBg,border:`1px solid ${T.amberBd}`,borderRadius:8,padding:"9px 14px",fontSize:12,color:T.amber,fontWeight:600}}>⚠ Not assigned to any cohort — attendance stats unavailable from records. Academic fields below reflect manually entered values.</div>
+                )}
+                {liveStats&&selectedCohort&&(
+                  <div style={{background:T.panel,border:`1px solid ${T.border}`,borderRadius:10,overflow:"hidden"}}>
+                    <div style={{background:T.navyAlt,padding:"8px 14px",fontSize:10,fontWeight:800,color:"rgba(255,255,255,.8)",textTransform:"uppercase",letterSpacing:".06em",display:"flex",justifyContent:"space-between"}}>
+                      <span>Live Attendance — {selectedCohort.name}</span>
+                      <span style={{color:"rgba(255,255,255,.5)"}}>{liveStats.total} of {liveStats.sessionsTotal} sessions recorded</span>
+                    </div>
+                    <div style={{padding:"12px 14px 4px"}}>
+                      <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:4}}>
+                        <span style={{fontSize:11,fontWeight:700,color:T.textMid}}>Attendance Rate</span>
+                        <span style={{...mono,fontSize:18,fontWeight:900,color:liveAtt>=80?T.green:T.red}}>{liveStats.rate}%</span>
+                      </div>
+                      <Bar val={liveStats.rate} h={8}/>
+                      <div style={{fontSize:10,color:T.textSoft,marginTop:3}}>Min 80% required (HELC SAP) · P and T count; E excluded from denominator</div>
+                    </div>
+                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:1,padding:"10px 14px 14px"}}>
+                      {[{label:"Present",val:liveStats.P,color:T.green,bg:T.greenBg,bd:T.greenBd},{label:"Tardy",val:liveStats.T,color:T.amber,bg:T.amberBg,bd:T.amberBd},{label:"Excused",val:liveStats.E,color:T.purple,bg:T.purpleBg,bd:T.purpleBd},{label:"Absent",val:liveStats.A,color:T.red,bg:T.redBg,bd:T.redBd}].map(s=>(
+                        <div key={s.label} style={{background:s.bg,border:`1px solid ${s.bd}`,borderRadius:8,padding:"10px 8px",textAlign:"center"}}>
+                          <div style={{fontSize:22,fontWeight:900,color:s.color,...mono}}>{s.val}</div>
+                          <div style={{fontSize:9,fontWeight:700,color:s.color,textTransform:"uppercase",letterSpacing:".05em",marginTop:2}}>{s.label}</div>
+                        </div>
+                      ))}
+                    </div>
+                    {liveStats.corrections>0&&<div style={{borderTop:`1px solid ${T.border}`,padding:"7px 14px",fontSize:10,color:T.orange,fontWeight:700}}>✎ {liveStats.corrections} attendance correction{liveStats.corrections>1?"s":""} on record for this cohort</div>}
+                  </div>
+                )}
+                {academicCohortId&&!liveStats&&(
+                  <div style={{background:T.panelAlt,border:`1px solid ${T.border}`,borderRadius:8,padding:"10px 14px",fontSize:12,color:T.textSoft,textAlign:"center"}}>No attendance sessions recorded yet for this cohort. Stats will appear once sessions are entered in the Attendance tab.</div>
+                )}
+                <div style={{borderTop:`1px solid ${T.border}`,paddingTop:14,display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+                  <Field label="Attendance %" hint={liveStats?"Auto-computed from session records above":"P and T count toward rate"}>
+                    <FInput type="number" min={0} max={100} value={liveStats?liveStats.rate:form.att} onChange={e=>set("att",+e.target.value)} disabled={!!liveStats} style={liveStats?{background:"#f1f5f9",color:T.textMid}:{}}/>
+                    <Bar val={liveStats?liveStats.rate:form.att} h={6}/>
+                    {liveStats&&<div style={{fontSize:10,color:T.textSoft,marginTop:2}}>Calculated from attendance records · edit sessions in Attendance tab</div>}
+                  </Field>
+                  <Field label="Score %" hint="Average assessment score">
+                    <FInput type="number" min={0} max={100} value={form.score} onChange={e=>set("score",+e.target.value)}/>
+                    <Bar val={form.score} h={6}/>
+                  </Field>
+                  <Field label="Hours Completed"><FInput type="number" min={0} value={form.hours_done} onChange={e=>set("hours_done",+e.target.value)}/></Field>
+                  <Field label="Hours Required"><FInput value={prog?.hours||"—"} disabled style={{background:"#f1f5f9",color:T.textMid}}/></Field>
+                  <Field label="Academic Warning">
+                    <FSelect value={form.academic_warning?"yes":"no"} onChange={e=>set("academic_warning",e.target.value==="yes")}><option value="no">No</option><option value="yes">Yes — CAP Active</option></FSelect>
+                  </Field>
+                  <Field label="Refund Estimate" hint="If withdrawn now">
+                    <FInput value={pctDone + "% done, $" + refundAmt.toLocaleString() + " refund"} disabled style={{background:"#f1f5f9",color:T.textMid}} />
+                  </Field>
+                </div>
+                {form.academic_warning&&<Callout type="warn"><strong>HELC:</strong> Academic warning requires a Corrective Action Plan (CAP) on file. Document must be uploaded and signed by Program Director.</Callout>}
               </div>
-            </div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
-              <Field label="Attendance %" hint="P and T count toward rate">
-                <FInput type="number" min={0} max={100} value={form.att} onChange={e=>set("att",+e.target.value)}/>
-                <Bar val={form.att} h={6}/>
-              </Field>
-              <Field label="Score %" hint="Average assessment score">
-                <FInput type="number" min={0} max={100} value={form.score} onChange={e=>set("score",+e.target.value)}/>
-                <Bar val={form.score} h={6}/>
-              </Field>
-              <Field label="Hours Completed"><FInput type="number" min={0} value={form.hours_done} onChange={e=>set("hours_done",+e.target.value)}/></Field>
-              <Field label="Hours Required"><FInput value={prog?.hours||"—"} disabled style={{background:"#f1f5f9",color:T.textMid}}/></Field>
-              <Field label="Academic Warning">
-                <FSelect value={form.academic_warning?"yes":"no"} onChange={e=>set("academic_warning",e.target.value==="yes")}>
-                  <option value="no">No</option><option value="yes">Yes — CAP Active</option>
-                </FSelect>
-              </Field>
-            </div>
-            {form.academic_warning&&<Callout type="warn"><strong>HELC:</strong> Academic warning requires a Corrective Action Plan (CAP) on file. Document must be uploaded and signed by Program Director.</Callout>}
-          </div>}
+            );
+          })()}
 
           {/* STATUS */}
           {tab==="status"&&<div style={{display:"flex",flexDirection:"column",gap:14}}>
@@ -698,6 +916,75 @@ const ParticipantDrawer=({participant,onSave,onClose,addAudit,uploadedBy="Margar
               </div>
             </div>
           </div>}
+
+          {/* SNAP / ITA TAB */}
+          {tab==="snap"&&isSnap&&<div style={{display:"flex",flexDirection:"column",gap:16}}>
+            <div style={{background:form.ita_verified?T.greenBg:T.redBg,border:`1px solid ${form.ita_verified?T.greenBd:T.redBd}`,borderRadius:8,padding:"11px 14px",display:"flex",gap:10,alignItems:"center"}}>
+              <span style={{fontSize:20}}>{form.ita_verified?"✅":"⚠️"}</span>
+              <div>
+                <div style={{fontWeight:800,fontSize:13,color:form.ita_verified?T.green:T.red}}>ITA Status: {form.ita_verified?"Verified — Eligible to Count Toward Goal":"NOT Verified — Does Not Count Toward 150 Goal"}</div>
+                <div style={{fontSize:11,color:T.textMid,marginTop:1}}>DOES SNAP E&T requirement · Verified through American Job Center / DOES portal</div>
+              </div>
+            </div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+              <Field label="SNAP Track" required span={2}>
+                <FSelect value={form.snap_track||""} onChange={e=>set("snap_track",e.target.value)}>
+                  <option value="">Select track…</option>
+                  {SNAP_TRACKS.map(t=><option key={t}>{t}</option>)}
+                </FSelect>
+              </Field>
+              <Field label="Referral Source">
+                <FSelect value={form.referral_source||""} onChange={e=>set("referral_source",e.target.value)}>
+                  <option value="">Select…</option>
+                  {["AJC / DOES","Community Partner Org","Direct Phone / Text","Info Session (CT-hosted)","Social Media / Digital","Peer / Word of Mouth","Other"].map(s=><option key={s}>{s}</option>)}
+                </FSelect>
+              </Field>
+              <Field label="ITA Verified">
+                <FSelect value={form.ita_verified?"yes":"no"} onChange={e=>{const v=e.target.value==="yes";set("ita_verified",v);set("snap_eligible",{...(form.snap_eligible||{}),ita_verified:v});}}>
+                  <option value="no">No — Pending</option>
+                  <option value="yes">Yes — Confirmed via DOES</option>
+                </FSelect>
+              </Field>
+            </div>
+            <div style={{background:T.panel,border:`1px solid ${T.border}`,borderRadius:10,overflow:"hidden"}}>
+              <div style={{padding:"10px 16px",borderBottom:`1px solid ${T.border}`,background:T.navyAlt}}>
+                <div style={{fontWeight:800,fontSize:12,color:"#fff"}}>SNAP E&T Eligibility Checklist — ALL required before enrollment counts</div>
+              </div>
+              <div style={{padding:14,display:"flex",flexDirection:"column",gap:8}}>
+                {SNAP_ELIGIBILITY_CHECKLIST.map(item=>{
+                  const checked=form.snap_eligible?.[item.key]||false;
+                  return <div key={item.key} style={{display:"flex",alignItems:"center",gap:12,padding:"9px 12px",borderRadius:8,background:checked?T.greenBg:T.redBg,border:`1px solid ${checked?T.greenBd:T.redBd}`}}>
+                    <input type="checkbox" checked={checked} onChange={e=>set("snap_eligible",{...(form.snap_eligible||{}),[item.key]:e.target.checked})} style={{width:16,height:16,cursor:"pointer"}}/>
+                    <span style={{fontSize:12,fontWeight:600,color:checked?T.green:T.red,flex:1}}>{item.label}</span>
+                    <span style={{fontSize:10,fontWeight:800,color:checked?T.green:T.red}}>{checked?"✓ Confirmed":"⚠ Required"}</span>
+                  </div>;
+                })}
+              </div>
+              {(()=>{
+                const allChecked=SNAP_ELIGIBILITY_CHECKLIST.every(i=>form.snap_eligible?.[i.key]);
+                return <div style={{padding:"9px 16px",fontSize:11,fontWeight:700,borderTop:`1px solid ${T.border}`,background:allChecked?T.greenBg:T.amberBg,color:allChecked?T.green:T.amber}}>
+                  {allChecked?"✅ All eligibility criteria confirmed — participant counts toward the 150 goal":`⚠ ${SNAP_ELIGIBILITY_CHECKLIST.filter(i=>!form.snap_eligible?.[i.key]).length} item(s) incomplete — participant does NOT yet count toward the 150 goal`}
+                </div>;
+              })()}
+            </div>
+            <div style={{background:T.panel,border:`1px solid ${T.border}`,borderRadius:10,padding:14}}>
+              <div style={{fontSize:10,fontWeight:800,color:T.textSoft,textTransform:"uppercase",letterSpacing:".06em",marginBottom:12}}>Transfer to HELC Program</div>
+              <Callout type="info">If this participant moves to a HELC-approved program (Security+, Digital Lit, etc.), record the transfer here. They will be counted in HELC compliance from that point forward and removed from SNAP tracking.</Callout>
+              {form.snap_transfer_to?<div style={{marginTop:10,background:T.blueFaint,border:`1px solid ${T.blueLight}`,borderRadius:8,padding:"10px 14px"}}>
+                <div style={{fontWeight:700,fontSize:12,color:T.blue}}>↗ Transferred to: {PROGRAMS.find(p=>p.id===form.snap_transfer_to)?.name}</div>
+                <div style={{fontSize:10,color:T.textSoft,marginTop:2}}>Transfer date: {form.snap_transfer_date}</div>
+              </div>:<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginTop:10}}>
+                <Field label="Transfer to HELC Program">
+                  <FSelect value={form.snap_transfer_to||""} onChange={e=>set("snap_transfer_to",e.target.value?+e.target.value:null)}>
+                    <option value="">No transfer</option>
+                    {PROGRAMS.filter(p=>p.helc_licensed).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+                  </FSelect>
+                </Field>
+                {form.snap_transfer_to&&<Field label="Transfer Date"><FInput type="date" value={form.snap_transfer_date||""} onChange={e=>set("snap_transfer_date",e.target.value)}/></Field>}
+              </div>}
+            </div>
+            <Callout type="warn"><strong>DOES Reporting:</strong> Weekly enrollment progress reports submitted to Mr. White (DOES Monitor) every Friday. All 150 participants must have confirmed ITA verification before June 1, 2026. Non-HELC — do not include in HELC renewal metrics.</Callout>
+          </div>}
         </div>
       </div>
 
@@ -725,7 +1012,7 @@ const AddParticipantModal=({onAdd,onClose,cohorts})=>{
   const submit=()=>{
     if(!form.first||!form.last)return alert("First and last name required.");
     const id=`CT-2026-${String(Math.floor(Math.random()*9000)+1000)}`;
-    onAdd({...form,id,status:"Active",att:0,score:0,hours_req:prog?.hours||40,hours_done:0,tuition:prog?.tuition||0,paid:0,balance:prog?.tuition||0,payment_status:"Pending",academic_warning:false,loa:false,loa_return:null,withdrawal_date:null,withdrawal_reason:"",completion_date:null,cert_result:null,employer:null,govt_funded:form.funding==="WIOA"||form.funding==="DC WIC",hispanic:false,lang:"English",zip:"",gender:"",
+    onAdd({...form,id,status:"Active",att:0,score:0,hours_req:prog?.hours||40,hours_done:0,tuition:prog?.tuition||0,paid:0,balance:prog?.tuition||0,payment_status:"Pending",academic_warning:false,loa:false,loa_return:null,withdrawal_date:null,withdrawal_reason:"",completion_date:null,cert_result:null,employer:null,govt_funded:form.funding==="WIOA"||form.funding==="DC WIC"||form.funding==="SNAP/ITA",hispanic:false,lang:"English",zip:"",gender:"",
       docs:{enrollment:false,id:false,ferpa:false,handbook:false,tabe:false},
       doc_files:{enrollment:null,id:null,ferpa:null,handbook:null,tabe:null},
       staff_notes:"",edit_count:0,last_edited_by:"",last_edited_at:""});
@@ -740,7 +1027,7 @@ const AddParticipantModal=({onAdd,onClose,cohorts})=>{
       <Field label="Race / Ethnicity" hint="WIOA required"><FSelect value={form.race||""} onChange={e=>set("race",e.target.value)}><option value="">Select…</option>{RACES.map(r=><option key={r}>{r}</option>)}</FSelect></Field>
       <Field label="Program" required span={2}><FSelect value={form.program_id} onChange={e=>set("program_id",+e.target.value)}>{PROGRAMS.map(p=><option key={p.id} value={p.id}>{p.name} — {p.hours}h / ${p.tuition}</option>)}</FSelect></Field>
       <Field label="Cohort"><FSelect value={form.cohort_id||""} onChange={e=>set("cohort_id",+e.target.value)}><option value="">No cohort</option>{cohorts.filter(c=>c.prog===form.program_id).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</FSelect></Field>
-      <Field label="Funding Source" required><FSelect value={form.funding} onChange={e=>set("funding",e.target.value)}>{["WIOA","DC WIC","Employer","Self-Pay","Scholarship","Other"].map(f=><option key={f}>{f}</option>)}</FSelect></Field>
+      <Field label="Funding Source" required><FSelect value={form.funding} onChange={e=>set("funding",e.target.value)}>{["WIOA","DC WIC","SNAP/ITA","Employer","Self-Pay","Scholarship","Other"].map(f=><option key={f}>{f}</option>)}</FSelect></Field>
       <Field label="Enrollment Date" required><FInput type="date" value={form.enroll_date} onChange={e=>set("enroll_date",e.target.value)}/></Field>
       <Field label="DC Resident"><FSelect value={form.dc?"yes":"no"} onChange={e=>set("dc",e.target.value==="yes")}><option value="yes">Yes</option><option value="no">No</option></FSelect></Field>
       <Field label="DC Ward"><FInput type="number" min={1} max={8} value={form.ward||""} onChange={e=>set("ward",+e.target.value)}/></Field>
@@ -1220,11 +1507,18 @@ const ParticipantsTab=({participants,onEdit,onAdd,addAudit,cohorts})=>{
               const prog=PROGRAMS.find(x=>x.id===p.program_id);
               const docsOk=Object.values(p.docs).filter(Boolean).length;
               const reqMissing=DOC_TYPES.filter(d=>d.req&&!p.docs[d.key]).length;
-              const risk=!sap&&p.status==="Active";
+              const risk=!sap&&p.status==="Active"&&isHelcProgram(p.program_id);
               return <tr key={p.id} style={{borderBottom:`1px solid ${T.border}`,background:risk?T.rowRisk:i%2===0?T.panel:T.rowHover}}>
                 <td style={{padding:"9px 10px"}}><span style={{...mono,fontSize:11,color:T.blue,fontWeight:700}}>{p.id}</span></td>
                 <td style={{padding:"9px 10px"}}><div style={{fontWeight:700,fontSize:13}}>{p.first} {p.last}</div><div style={{fontSize:10,color:T.textSoft}}>{p.email}</div></td>
-                <td style={{padding:"9px 10px"}}><div style={{fontSize:12}}>{prog?.short||"—"}</div><div style={{fontSize:10,color:T.textSoft}}>{cohorts.find(c=>c.id===p.cohort_id)?.name?.split("—")[0]?.trim()||"No cohort"}</div></td>
+                <td style={{padding:"9px 10px"}}>
+                  <div style={{fontSize:12}}>{prog?.short||"—"}</div>
+                  <div style={{fontSize:10,color:T.textSoft}}>{cohorts.find(c=>c.id===p.cohort_id)?.name?.split("—")[0]?.trim()||"No cohort"}</div>
+                  <div style={{display:"flex",gap:4,flexWrap:"wrap",marginTop:2}}>
+                    {isSnapProgram(p.program_id)&&<span style={{display:"inline-block",background:"#dcfce7",color:"#166534",border:"1px solid #86efac",borderRadius:3,padding:"1px 5px",fontSize:9,fontWeight:800}}>🥗 SNAP</span>}
+                    {isSnapProgram(p.program_id)&&!p.ita_verified&&<span style={{display:"inline-block",background:"#fee2e2",color:"#991b1b",border:"1px solid #fca5a5",borderRadius:3,padding:"1px 5px",fontSize:9,fontWeight:800}}>ITA ⚠</span>}
+                  </div>
+                </td>
                 <td style={{padding:"9px 10px"}}><Badge s={p.status}/></td>
                 <td style={{padding:"9px 10px",minWidth:80}}><div style={{fontWeight:800,...mono,fontSize:12,color:p.att<80?T.red:T.green}}>{p.att}%</div><Bar val={p.att} h={3} noLabel/></td>
                 <td style={{padding:"9px 10px",minWidth:80}}><div style={{fontWeight:800,...mono,fontSize:12,color:p.score<70?T.red:T.green}}>{p.score}%</div><Bar val={p.score} h={3} noLabel/></td>
@@ -1329,11 +1623,53 @@ const AttendanceTab=({attendance,participants,onUpdate,addAudit,cohorts})=>{
 // ─────────────────────────────────────────────
 // COMPLIANCE TAB
 // ─────────────────────────────────────────────
+const SnapKpiBanner=({snapParts})=>{
+  if(!snapParts||snapParts.length===0)return null;
+  const itaVerified=snapParts.filter(p=>p.ita_verified).length;
+  const active=snapParts.filter(p=>p.status==="Active").length;
+  const completed=snapParts.filter(p=>p.status==="Completed").length;
+  const wfTrack=snapParts.filter(p=>p.snap_track==="Workforce Development").length;
+  const jsTrack=snapParts.filter(p=>p.snap_track==="Job Search").length;
+  const goalPct=Math.round((itaVerified/150)*100);
+  const transferred=snapParts.filter(p=>p.snap_transfer_to).length;
+  return (
+    <div style={{background:"#0c1a2e",borderRadius:10,padding:"14px 18px",marginBottom:16,border:"2px solid #1d4ed8"}}>
+      <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12}}>
+        <span style={{fontSize:18}}>🥗</span>
+        <div>
+          <div style={{fontWeight:900,fontSize:13,color:"#fff",letterSpacing:"-.01em"}}>SNAP E&T Program — DOES / ITA Funded</div>
+          <div style={{fontSize:10,color:"rgba(255,255,255,.5)",marginTop:1}}>Not HELC-licensed · Tracked separately from HELC compliance · Monitor: Mr. White (DOES) · Goal: 150 by Jun 1, 2026</div>
+        </div>
+        <div style={{marginLeft:"auto",textAlign:"right"}}>
+          <div style={{fontSize:22,fontWeight:900,color:goalPct>=80?"#4ade80":goalPct>=50?"#fbbf24":"#f87171",fontFamily:"monospace"}}>{itaVerified}/150</div>
+          <div style={{fontSize:10,color:"rgba(255,255,255,.5)"}}>ITA Verified</div>
+        </div>
+      </div>
+      <div style={{marginBottom:12}}>
+        <div style={{background:"rgba(255,255,255,.1)",borderRadius:99,height:8,overflow:"hidden"}}>
+          <div style={{width:`${Math.min(goalPct,100)}%`,height:"100%",borderRadius:99,background:goalPct>=80?"#4ade80":goalPct>=50?"#fbbf24":"#f87171",transition:"width .3s"}}/>
+        </div>
+        <div style={{fontSize:10,color:"rgba(255,255,255,.4)",marginTop:3}}>{goalPct}% of 150-participant goal · Enrollment deadline: June 1, 2026</div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(6,1fr)",gap:8}}>
+        {[{label:"Enrolled",val:snapParts.length,color:"#60a5fa"},{label:"ITA Verified",val:itaVerified,color:"#4ade80"},{label:"Active",val:active,color:"#34d399"},{label:"Completed",val:completed,color:"#a78bfa"},{label:"WF Development",val:wfTrack,color:"#fb923c"},{label:"Job Search",val:jsTrack,color:"#f472b6"}].map(k=>(
+          <div key={k.label} style={{background:"rgba(255,255,255,.06)",borderRadius:8,padding:"8px 10px",textAlign:"center"}}>
+            <div style={{fontSize:18,fontWeight:900,color:k.color,fontFamily:"monospace"}}>{k.val}</div>
+            <div style={{fontSize:9,color:"rgba(255,255,255,.5)",textTransform:"uppercase",letterSpacing:".05em",marginTop:2}}>{k.label}</div>
+          </div>
+        ))}
+      </div>
+      {transferred>0&&<div style={{marginTop:10,fontSize:11,color:"#93c5fd",fontWeight:600}}>↗ {transferred} participant{transferred>1?"s":""} transferred to a HELC program — now tracked under HELC compliance</div>}
+    </div>
+  );
+};
+
 const ComplianceTab=({participants})=>{
+  const helcParts=helcParticipants(participants);
   const critical=HELC_GAPS.filter(g=>g.sev==="CRITICAL");
   const high=HELC_GAPS.filter(g=>g.sev==="HIGH");
   const missingDocSummary=DOC_TYPES.map(dt=>{
-    const missing=participants.filter(p=>!p.docs[dt.key]);
+    const missing=helcParts.filter(p=>!p.docs[dt.key]);
     return {...dt,missing_count:missing.length,missing_names:missing.map(p=>`${p.first} ${p.last}`)};
   });
 
@@ -1362,13 +1698,13 @@ const ComplianceTab=({participants})=>{
     {/* Document Vault Summary */}
     <div style={{background:T.panel,border:`1px solid ${T.border}`,borderRadius:10,overflow:"hidden"}}>
       <div style={{padding:"12px 16px",borderBottom:`1px solid ${T.border}`,background:"#f8fafc"}}>
-        <div style={{fontWeight:800,color:T.text,fontSize:13}}>📁 Participant Document Compliance — All Enrollees</div>
-        <div style={{fontSize:11,color:T.textSoft,marginTop:2}}>Per HELC Sec 5 — required docs must be on file within 72h of Day 1</div>
+        <div style={{fontWeight:800,color:T.text,fontSize:13}}>📁 Participant Document Compliance — HELC Enrollees Only</div>
+        <div style={{fontSize:11,color:T.textSoft,marginTop:2}}>Per HELC Sec 5 — required docs within 72h of Day 1 · SNAP participants excluded from this count</div>
       </div>
       <div style={{padding:16,display:"flex",flexDirection:"column",gap:10}}>
         {missingDocSummary.map(doc=>{
-          const onFile=participants.length-doc.missing_count;
-          const pct=participants.length>0?Math.round((onFile/participants.length)*100):0;
+          const onFile=helcParts.length-doc.missing_count;
+          const pct=helcParts.length>0?Math.round((onFile/helcParts.length)*100):0;
           return <div key={doc.key} style={{padding:"11px 14px",borderRadius:8,border:`1px solid ${doc.req&&doc.missing_count>0?T.redBd:T.border}`,background:doc.req&&doc.missing_count>0?T.redBg:T.panelAlt}}>
             <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
               <span style={{fontSize:18}}>{doc.icon}</span>
@@ -1376,7 +1712,7 @@ const ComplianceTab=({participants})=>{
                 <span style={{fontSize:12,fontWeight:700}}>{doc.label}</span>
                 {doc.req&&<span style={{marginLeft:6,fontSize:10,color:T.red,fontWeight:700}}>REQUIRED</span>}
               </div>
-              <span style={{...mono,fontWeight:800,fontSize:12,color:doc.missing_count>0&&doc.req?T.red:T.green}}>{onFile}/{participants.length}</span>
+              <span style={{...mono,fontWeight:800,fontSize:12,color:doc.missing_count>0&&doc.req?T.red:T.green}}>{onFile}/{helcParts.length}</span>
             </div>
             <Bar val={pct} h={6}/>
             {doc.missing_count>0&&<div style={{fontSize:10,color:T.textMid,marginTop:5}}>
@@ -1404,6 +1740,8 @@ const AuditTab=({log})=>{
     if(a==="ATT_CORRECTION")return{bg:T.orangeBg,fg:T.orange,bd:T.orangeBd};
     if(a==="LOA_GRANT")return{bg:T.purpleBg,fg:T.purple,bd:T.purpleBd};
     if(a==="STATUS_CHANGE")return{bg:T.amberBg,fg:T.amber,bd:T.amberBd};
+    if(a==="COHORT_ASSIGN")return{bg:"#dbeafe",fg:"#1d4ed8",bd:"#93c5fd"};
+    if(a==="COHORT_DROP")return{bg:T.redBg,fg:T.red,bd:T.redBd};
     if(a==="UPDATE")return{bg:T.blueFaint,fg:T.blue,bd:"#bfdbfe"};
     return{bg:"#f1f5f9",fg:T.textMid,bd:T.border};
   };
@@ -1905,12 +2243,14 @@ export default function App(){
   },[loading,cohorts]);
 
   const renewal = Math.max(0, Math.floor((new Date("2026-12-31")-new Date())/(1000*60*60*24)));
-  const active = participants.filter(p=>p.status==="Active").length;
-  const completed = participants.filter(p=>p.status==="Completed").length;
-  const loa = participants.filter(p=>p.status==="LOA").length;
-  const atRisk = participants.filter(p=>p.status==="Active"&&(p.att<80||p.score<70)).length;
+  const helcParts = helcParticipants(participants);
+  const snapParts = snapParticipants(participants);
+  const active = helcParts.filter(p=>p.status==="Active").length;
+  const completed = helcParts.filter(p=>p.status==="Completed").length;
+  const loa = helcParts.filter(p=>p.status==="LOA").length;
+  const atRisk = helcParts.filter(p=>p.status==="Active"&&(p.att<80||p.score<70)).length;
   const critGaps = HELC_GAPS.filter(g=>g.sev==="CRITICAL").length;
-  const missingRequiredDocs = participants.filter(p=>DOC_TYPES.some(d=>d.req&&!p.docs[d.key])).length;
+  const missingRequiredDocs = helcParts.filter(p=>DOC_TYPES.some(d=>d.req&&!p.docs[d.key])).length;
 
   const navTabs = [
     {id:"participants",label:"👥 Participants"},
@@ -2074,9 +2414,9 @@ export default function App(){
       <div style={{maxWidth:1400,margin:"0 auto",padding:"20px 24px"}}>
         {dbError&&<div style={{background:T.amberBg,border:`1px solid ${T.amberBd}`,borderRadius:8,padding:"10px 14px",marginBottom:14,fontSize:12,color:T.amber}}>⚠ Using fallback data: {dbError}</div>}
         {role==="admin"&&<>
-          {/* KPI Row */}
+          {/* KPI Row — HELC only */}
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:10,marginBottom:20}}>
-            <Kpi label="Total Enrolled" val={participants.length} icon="👥" color={T.teal}/>
+            <Kpi label="Total Enrolled" val={helcParts.length} icon="👥" color={T.teal} sub="HELC only"/>
             <Kpi label="Active" val={active} color={T.blue}/>
             <Kpi label="Completed" val={completed} color={T.green}/>
             <Kpi label="LOA" val={loa} color={T.purple}/>
@@ -2085,6 +2425,7 @@ export default function App(){
             <Kpi label="HELC Gaps" val={critGaps} alert={critGaps>0} sub="critical" icon="🚨"/>
             <Kpi label="Renewal In" val={`${renewal}d`} color={T.amber} sub="Due Dec 31, 2026"/>
           </div>
+          <SnapKpiBanner snapParts={snapParts}/>
           <div style={{marginBottom:16}}>
             <TabBar tabs={navTabs} active={tab} onChange={setTab}/>
           </div>
@@ -2108,7 +2449,7 @@ export default function App(){
       </div>
 
       {/* Overlays */}
-      {editTarget&&<ParticipantDrawer participant={editTarget} onSave={handleSave} onClose={()=>setEditTarget(null)} addAudit={addAudit} cohorts={cohorts}/>}
+      {editTarget&&<ParticipantDrawer participant={editTarget} onSave={handleSave} onClose={()=>setEditTarget(null)} addAudit={addAudit} cohorts={cohorts} attendance={attendance}/>}
       {showAdd&&<AddParticipantModal onAdd={handleAdd} onClose={()=>setShowAdd(false)} cohorts={cohorts}/>}
     </div>
   );
